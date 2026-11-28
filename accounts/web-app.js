@@ -116,6 +116,12 @@
   }
   function selectTeam(key) {
     if(!own(teams,key))return;
+    const picks=Object.values(state.myTeams);
+    const sport=category=>category==='NFL'||category==='College'?'Football':category;
+    if(!picks.includes(key)){
+      if(picks.length>=3){toast('You already have three teams.');return;}
+      if(picks.some(k=>sport(teams[k].category)===sport(teams[key].category))){toast('You already have a team in this sport.');return;}
+    }
     teamKey=key; state.teamKey=key; state.myTeams[teams[key].category]=key; selectedVenue=''; sharedPin=null; pageLimit=40; persist();
     $('venueSearch').value=''; if($('teamDialog').open)$('teamDialog').close(); setTheme(); navigate(); render();
   }

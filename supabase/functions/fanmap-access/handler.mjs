@@ -13,6 +13,13 @@ export function cleanState(s,teams) {
   if(saved.length>500 || pins.length>100)throw new Error('Account save limit reached.');
   const myTeams={};
   for(const [category,key] of Object.entries(s.myTeams || {}))if(own(teams,key)&&teams[key].category===category)myTeams[category]=key;
+  if(own(teams,s.teamKey)) {
+    const category=teams[s.teamKey].category;
+    if(myTeams[category] && myTeams[category]!==s.teamKey)throw new Error('Choose one team per sport.');
+    myTeams[category]=s.teamKey;
+  }
+  const categories=Object.keys(myTeams);
+  if(categories.length>3 || (myTeams.College && myTeams.NFL))throw new Error('Choose up to three teams from different sports. College football and the NFL share one slot.');
   return {teamKey:own(teams,s.teamKey)?s.teamKey:'',myTeams,
     saved:saved.filter(v=>v&&own(teams,v.teamKey)&&typeof v.id==='string'&&teams[v.teamKey].chapters.some(c=>c.id===v.id)).map(v=>({teamKey:v.teamKey,id:v.id})),
     pins:pins.map(p=>cleanPin(p,teams))};
