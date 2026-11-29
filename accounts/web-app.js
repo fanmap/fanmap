@@ -222,8 +222,38 @@
     html+=pins.map(p=>pinCard(p)).join('');
     $('pinList').innerHTML=html||'<div class="empty"><h3>Meet here. Cheer together.</h3><p>Drop a pin, add a landmark, and text the exact meeting point to your crew. Nobody else can see it unless you share the link.</p></div>';
   }
+  function savedPlaces() {
+    return state.saved.map(s => ({s, v: findVenue(s.teamKey, s.id)})).filter(entry => entry.v);
+  }
+  function downloadGuide() {
+    const places = savedPlaces();
+    if (!places.length && !state.pins.length) return;
+    const lines = ['Fan Map | Game-day guide', 'Downloaded ' + day()];
+    if (places.length) lines.push('', 'WATCH-PARTY PLACES');
+    for (const {s, v} of places) {
+      lines.push('', teams[s.teamKey].display, namedVenue(v) ? v.venue : v.name || 'Fan club',
+        [v.addr || 'Address pending', v.city].filter(Boolean).join(', '), listingStatus(v).label);
+      if (v.eventDate) lines.push('Listed event date: ' + v.eventDate);
+      if (safeURL(v.src)) lines.push('Host source: ' + safeURL(v.src));
+    }
+    if (state.pins.length) lines.push('', 'TAILGATE MEETING POINTS');
+    for (const pin of state.pins) {
+      lines.push('', teams[pin.teamKey].display, pin.name, pin.lat.toFixed(6) + ', ' + pin.lng.toFixed(6));
+      if (pin.date) lines.push('Date: ' + pin.date);
+      if (pin.note) lines.push(pin.note);
+    }
+    const url = URL.createObjectURL(new Blob([lines.join('\n')], {type: 'text/plain;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'fan-map-game-day-' + day() + '.txt';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
   function renderSaved() {
-    const places=state.saved.map(s=>({s,v:findVenue(s.teamKey,s.id)})).filter(x=>x.v);
+    const places = savedPlaces();
+    $('downloadGuide').disabled = !places.length && !state.pins.length;
     $('savedVenues').innerHTML=places.map(({s,v})=>card(v,s.teamKey)).join('')||'<div class="empty">Tap the star on a watch-party place to save it here.</div>';
     $('savedPins').innerHTML=state.pins.map(p=>pinCard(p)).join('')||'<div class="empty">Your saved tailgate meeting points will appear here.</div>';
   }
@@ -329,6 +359,7 @@
       const action=b.dataset.action,key=b.dataset.key,id=b.dataset.id;
       if(action==='choose-team')openTeams();
       if(action==='save')saveVenue(key,id);
+      if(action==='download-guide')downloadGuide();
       if(action==='share-venue')shareVenue(key,id);
       if(action==='close-detail'){selectedVenue='';clearDetail();renderVenues();navigate();}
       if(action==='venue'){if(!findVenue(key,id))return;teamKey=key;view='watch';state.teamKey=key;persist();selectedVenue=id;render();navigate();showVenue(id);}

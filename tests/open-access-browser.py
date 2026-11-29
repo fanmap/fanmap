@@ -50,6 +50,11 @@ def check(browser,name):
     page.goto(url(view='saved'),wait_until='domcontentloaded');page.wait_for_selector('#savedView:not([hidden])')
     assert 'My earlier tailgate' in page.locator('#savedPins').inner_text()
     assert 'Barcadia' in page.locator('#savedVenues').inner_text()
+    with page.expect_download() as download:
+        page.locator('#downloadGuide').click()
+    guide = Path(download.value.path()).read_text()
+    assert 'Barcadia' in guide and 'My earlier tailgate' in guide
+    assert '36.067800, -94.178700' in guide and 'confirm plans' in guide
     assert page.evaluate('localStorage.getItem("fanmap.legacy.backup.v1")')
     ctx.close()
     print(name+': PASS no signup, fresh guest discovery, stadium map, pins, cross-browser sharing, old app routes, legacy saves, and no account network calls.')
