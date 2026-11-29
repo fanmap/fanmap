@@ -20,7 +20,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="/assets/access.css?v=fieldguide1">
 <script defer src="/assets/access-config.js?v=authfix2"></script>
-<script defer src="/assets/access.js?v=authfix3"></script>
+<script defer src="/assets/access.js?v=authfeedback4"></script>
 <script defer src="/assets/nearby.js"></script>
 <script defer src="/assets/gatherings.js?v=routes1"></script>
 </head>
@@ -77,7 +77,7 @@
 <dialog id="authDialog" aria-labelledby="authTitle"><div class="dialog-heading"><h2 id="authTitle">Find your fanhood.</h2><button class="close" data-close-auth aria-label="Close account dialog">×</button></div><p class="muted">Sign in to access locations, stadium maps, saved places, and member invitations.</p>
   <div id="authUnavailable" role="status">Connecting to Fan Map…</div>
   <form id="authForm" hidden><label id="authNameField"><span>Display name</span><input id="authName" name="display_name" autocomplete="nickname" minlength="2" maxlength="60" required></label><label id="authEmailField"><span>Email address</span><input id="authEmail" name="email" type="email" autocomplete="email" maxlength="254" required></label><label id="authPasswordField"><span>Password</span><input id="authPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label><button class="button wide" id="authSubmit" type="submit">Create account</button><div class="auth-options"><button type="button" id="authSwitch" data-auth-mode="signin">Already a member? Sign in</button><button type="button" data-auth-mode="reset">Forgot password?</button></div></form>
-  <p id="authStatus" role="status" aria-live="polite"></p>
+  <p id="authStatus" role="status" aria-live="polite" tabindex="-1"></p><div id="authReceipt" hidden><button class="button" type="button" data-auth-mode="signin">Back to sign in</button> <button class="button secondary" type="button" data-auth-mode="reset">Try another email</button></div>
 </dialog>
 <div id="storageWarning" class="notice" role="status" hidden>Account sync is unavailable. Recent changes are only in this signed-in session.</div>
 <div id="bootStatus" class="loading" role="status">Loading your fanhood…</div>

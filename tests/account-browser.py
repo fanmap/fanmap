@@ -44,6 +44,13 @@ def guest(browser,name):
     from urllib.parse import parse_qs,urlsplit
     assert parse_qs(urlsplit(sent.value.url).query)['redirect_to']==[BASE+'/reset/']
     assert sent.value.post_data_json=={'email':'fan@example.com'}
+    page.wait_for_selector('#authReceipt:visible')
+    assert 'Reset request received' in page.locator('#authStatus').inner_text()
+    page.get_by_role('button',name='Try another email').click()
+    page.route('**/auth/v1/recover?*',lambda r:r.fulfill(status=429,json={}))
+    page.locator('#authSubmit').click()
+    page.wait_for_function("document.querySelector('#authStatus').textContent.includes('No reset email was sent')")
+    assert page.locator('#authSubmit').is_enabled()
     page.goto(BASE+'/reset/')
     assert not page.locator('form').is_visible() and page.locator('#retry').is_visible()
     page.goto('about:blank')

@@ -39,12 +39,19 @@
     history.replaceState({}, '', initialURL);
   }
   function status(message) { $('authStatus').textContent = message; }
+  let formVersion = 0;
   function setMode(next) {
+    formVersion++;
+    $('authSubmit').disabled = false;
+    $('authReceipt').hidden = true;
     mode = ['signup','signin','reset','password'].includes(next) ? next : 'signup';
     $('authTitle').textContent = {signup:'Find your fanhood.',signin:'Welcome back.',reset:'Reset your password.',password:'Set your new password.'}[mode];
     $('authNameField').hidden = mode !== 'signup'; $('authName').required = mode === 'signup';
     $('authEmailField').hidden = mode === 'password'; $('authEmail').required = mode !== 'password';
     $('authPasswordField').hidden = mode === 'reset'; $('authPassword').required = mode !== 'reset';
+    $('authName').disabled = mode !== 'signup';
+    $('authEmail').disabled = mode === 'password';
+    $('authPassword').disabled = mode === 'reset';
     $('authPassword').autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
     $('authPassword').minLength = mode === 'signin' ? 1 : 8;
     $('authSubmit').textContent = {signup:'Create account',signin:'Sign in',reset:'Send reset link',password:'Update password'}[mode];
@@ -167,7 +174,12 @@
   });
   $('authForm').addEventListener('submit', async event => {
     event.preventDefault(); if(!configured||!client)return;
-    const button=$('authSubmit');button.disabled=true;status('');
+    const button=$('authSubmit');
+    if (button.disabled) return;
+    const version=formVersion, label=button.textContent;
+    button.disabled=true;
+    button.textContent={reset:'Requesting reset email…',signup:'Creating account…',signin:'Signing in…',password:'Saving password…'}[mode];
+    status(button.textContent);
     const email=$('authEmail').value.trim(),password=$('authPassword').value;
     try {
       if(mode==='signup') {
@@ -189,16 +201,24 @@
       } else if(mode==='reset') {
         const redirect=new URL('/reset/',location.origin);
         const response=await fetch(cfg.url+'/auth/v1/recover?redirect_to='+encodeURIComponent(redirect.href), {
-          method:'POST',headers:{apikey:cfg.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({email})
+          method:'POST',headers:{apikey:cfg.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({email}),signal:AbortSignal.timeout(20000)
         });
-        if (!response.ok) throw new Error(response.status===429?'Please wait before requesting another Fan Map email.':'Fan Map could not send the reset email. Please try again.');
-        status('If an account exists for that email, a password-reset link has been sent.');
+        if (version!==formVersion) return;
+        if (!response.ok) throw new Error(response.status===429?'Fan Map has reached its email sending limit. No reset email was sent for this request. Please wait and try again.':'Fan Map could not send the reset email. Please try again.');
+        $('authForm').hidden=true;
+        $('authTitle').textContent='Check your email.';
+        $('authReceipt').hidden=false;
+        status('Reset request received. If there’s a Fan Map account for '+email+', check its inbox and junk folder for the password reset link.');
+        $('authStatus').focus();
       } else {
         const {error}=await client.auth.updateUser({password});if(error)throw error;
         $('authPassword').value='';setMode('signin');await enter();
       }
-    } catch(error) { status(error.message || 'Authentication failed. Please try again.'); }
-    finally { button.disabled=false; }
+    } catch(error) {
+      if (version===formVersion) status(error.name==='TimeoutError'?'Fan Map could not confirm your request. Check your connection and try again.':error.message || 'Authentication failed. Please try again.');
+    } finally {
+      if (version===formVersion) { button.disabled=false; button.textContent=label; }
+    }
   });
   window.addEventListener('pageshow', event => { if(event.persisted)location.reload(); });
   // No network requests, map tiles, catalog downloads or signup collection without configuration.
