@@ -2,6 +2,16 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const exampleMap = document.querySelector('.tailgate-aerial');
+  if (exampleMap && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        exampleMap.classList.add('pin-arrived');
+        observer.disconnect();
+      }
+    }, {threshold:0.5});
+    observer.observe(exampleMap);
+  }
   const cfg = window.FANMAP_ACCESS_CONFIG || {};
   const configured = cfg.enabled === true && /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(cfg.url || '') && typeof cfg.publishableKey === 'string' && cfg.publishableKey.length > 20;
   let client, user, opening = false, active = false, generation = 0, mode = 'signup';
