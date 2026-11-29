@@ -1,5 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import * as Location from 'expo-location';
+import {within} from '../assets/nearby';
 import {StatusBar} from 'react-native';
 import {register, restore, signIn, signOut, headlines, saveMemberState, eventRequest} from './api';
 
@@ -13,9 +15,10 @@ export default function App() {
   const [data,setData] = useState(null), [busy,setBusy] = useState(true), [message,setMessage] = useState('');
   const [signup,setSignup] = useState(false), [email,setEmail] = useState(''), [password,setPassword] = useState(''), [name,setName] = useState('');
   const [saving,setSaving]=useState(false);
+  const [point,setPoint]=useState(null),[radius,setRadius]=useState(25);
   const [team,setTeam] = useState(''), [search,setSearch] = useState('');
   function showMember(result) {
-    setData(result); setTeam(result?.state?.teamKey || ''); setSearch('');
+    setPoint(null);setData(result); setTeam(result?.state?.teamKey || ''); setSearch('');
   }
   useEffect(() => { restore().then(showMember).catch(e => setMessage(e.message)).finally(() => setBusy(false)); }, []);
   async function submit() {
@@ -85,8 +88,17 @@ export default function App() {
     catch(e){setMessage(e.message);}finally{setSaving(false);}
   }
   const query = search.toLowerCase().trim();
-  const rows = selected ? selected.chapters.filter(v => [v.venue,v.name,v.addr,v.city].join(' ').toLowerCase().includes(query)) :
+  const rows = selected ? within(selected.chapters,point,radius).filter(v => [v.venue,v.name,v.addr,v.city].join(' ').toLowerCase().includes(query)) :
     Object.values(teams).filter(t => [t.display,t.league,t.category].join(' ').toLowerCase().includes(query));
+  async function locate() {
+    if(point){setPoint(null);return;}
+    try{
+      const permission=await Location.requestForegroundPermissionsAsync();
+      if(!permission.granted)throw new Error('Search by city to find venues without sharing your location.');
+      const location=await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.Balanced});
+      setPoint(location.coords);setMessage('');
+    }catch(e){setMessage(e.message);}
+  }
   return <SafeAreaView style={styles.screen}><StatusBar barStyle="light-content"/><KeyboardAvoidingView style={styles.body} behavior={Platform.OS==='ios'?'padding':undefined}>
     {busy ? <ActivityIndicator accessibilityLabel="Connecting" color="#eee"/> : !data ?
       <ScrollView keyboardShouldPersistTaps="handled"><Image source={require('./brand.png')} accessibilityLabel="Fan Map" resizeMode="contain" style={{width:120,height:80}}/>
@@ -100,6 +112,8 @@ export default function App() {
       <Text style={styles.detail}>{selected?'Watch-party places and fan clubs. Confirm game-day details with the host.':'Search the member directory by team, sport, or league.'}</Text>
       {selected && data.state?.teamKey!==team && <Button disabled={saving} title="Set as my primary team" onPress={followTeam}/>}
       {selected && <Button title="Browse other teams" onPress={()=>{setTeam('');setSearch('');}}/>}
+      {selected && <Button title={point?'Show all locations':'Use my location'} onPress={locate}/>}
+      {selected && point && <View><Text style={styles.detail}>Approximate directory locations within {radius} miles</Text><View style={{flexDirection:'row',justifyContent:'space-between'}}>{[5,10,25,50].map(m=><Button key={m} title={m+' mi'} onPress={()=>setRadius(m)}/>)}</View></View>}
       <Field label={selected?'Search city or venue':'Search teams'} value={search} onChangeText={setSearch}/>
       <FlatList data={rows} ListHeaderComponent={selected && !search ? <View><Text style={styles.name}>Team news</Text>
       {!!newsStatus && <Text style={styles.detail}>{newsStatus}</Text>}

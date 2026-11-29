@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="/assets/access.css?v=accounts1">
 <script defer src="/assets/access-config.js?v=accounts1"></script>
 <script defer src="/assets/access.js?v=accounts1"></script>
+<script defer src="/assets/nearby.js"></script>
 <script defer src="/assets/gatherings.js"></script>
 </head>
 <body>
@@ -79,6 +80,8 @@
       <label><span>Show</span><select id="venueFilter"><option value="all">All directory listings</option><option value="named">Named venues</option><option value="checked">Source-checked venues</option><option value="saved">Saved venues</option></select></label>
       <button id="clearSearch" class="button secondary">Clear</button>
     </div>
+    <div class="actions"><button type="button" class="button secondary" id="nearbyToggle">Use my location</button><label id="nearbyRange" hidden>Search radius <select id="nearbyRadius"><option value="5">5 miles</option><option value="10">10 miles</option><option value="25" selected>25 miles</option><option value="50">50 miles</option></select></label></div>
+    <p class="quiet" id="nearbyStatus" role="status"></p>
     <div class="workspace">
       <div class="results-panel"><div class="results-heading"><h2 id="resultCount">Watch-party venues</h2><span class="quiet">Confirm plans with the host</span></div><div id="venueList"></div><button id="showMore" class="button secondary wide" hidden>Show more locations</button></div>
       <aside class="map-panel" id="watchDetail" aria-label="Selected watch-party location">

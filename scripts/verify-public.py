@@ -5,7 +5,7 @@ from datetime import datetime,timezone
 ROOT=Path(__file__).resolve().parents[1]
 BASE='https://fanmap.com'
 COMMIT=os.environ.get('GITHUB_SHA','manual')
-FILES=['index.html','assets/gatherings.js','assets/member-app.js','assets/access.js','assets/access-config.js','assets/access.css','assets/vendor/supabase-2.115.0.js','reset/index.html']
+FILES=['index.html','assets/nearby.js','assets/gatherings.js','assets/member-app.js','assets/access.js','assets/access-config.js','assets/access.css','assets/vendor/supabase-2.115.0.js','reset/index.html']
 EXCLUDED=['mobile/App.js','assets/data/team-base.js','research/venue-research.json','supabase/migrations/20260909030000_member_access.sql']
 EXPECTED={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in FILES}
 def get(path,suffix):
@@ -19,7 +19,7 @@ for attempt in range(1,25):
         suffix='?release='+COMMIT+'&check='+str(attempt)
         for path in FILES:
             status,body=get(path,suffix)
-            if status!=200 or hashlib.sha256(body).hexdigest()!=EXPECTED[path]:raise RuntimeError(path+': public content has not reached the open-access release')
+            if status!=200 or hashlib.sha256(body).hexdigest()!=EXPECTED[path]:raise RuntimeError(path+': public content has not reached the member release')
         status,body=get('index.html','')
         if status!=200 or b'id="authDialog"' not in body:raise RuntimeError('Member homepage has not reached the live domain')
         for path in EXCLUDED:

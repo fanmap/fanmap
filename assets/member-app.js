@@ -152,12 +152,28 @@
     return '<article class="venue-card'+(key===teamKey&&selectedVenue===v.id?' selected':'')+'"><p class="card-city">'+esc(v.city||teams[key].display)+'</p><div class="card-top"><h3><button class="venue-title" data-action="venue"'+attrs+'>'+esc(title)+'</button></h3><button class="save-button" data-action="save"'+attrs+' aria-pressed="'+saved+'" aria-label="'+(saved?'Unsave':'Save')+' '+esc(title)+'">'+(saved?'★':'☆')+'</button></div><p class="address">'+esc(v.addr||v.name||'Confirm meeting details with the host')+'</p><span class="tag '+status.kind+'">'+esc(status.label)+'</span><div class="actions"><button class="button secondary small" data-action="venue"'+attrs+'>View place</button><button class="button secondary small" data-action="share-venue"'+attrs+'>Share</button>'+(v.addr?'<a class="button secondary small" target="_blank" rel="noopener noreferrer" href="'+esc(directions(v))+'">Directions ↗</a>':'')+'</div></article>';
   }
   function officialLink() { const u=teamKey?safeURL(teams[teamKey].alumni_url):''; return u?'<a class="button secondary" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Visit the team / fan directory ↗</a>':''; }
+  let nearbyPoint=null;
+  function updateNearby(point) {
+    nearbyPoint=point;pageLimit=40;
+    $('nearbyToggle').textContent=point?'Show all locations':'Use my location';
+    $('nearbyRange').hidden=!point;
+    $('nearbyStatus').textContent=point?'Nearest first, using approximate directory coordinates. Search by city to include places without coordinates.':'';
+    renderVenues();
+  }
+  function locateVenues() {
+    if(nearbyPoint){updateNearby(null);return;}
+    const failure=()=>{ $('nearbyToggle').disabled=false;$('nearbyStatus').textContent='Location unavailable. Search by city or venue.'; };
+    if(!navigator.geolocation){failure();return;}
+    $('nearbyToggle').disabled=true;$('nearbyStatus').textContent='Finding your location…';
+    navigator.geolocation.getCurrentPosition(position=>{ $('nearbyToggle').disabled=false;updateNearby(position.coords); },failure,{enableHighAccuracy:false,timeout:12000,maximumAge:300000});
+  }
   function renderVenues() {
     if(!teamKey){$('resultCount').textContent='Start with your team';$('venueList').innerHTML='<div class="empty"><h3>Your people are out there.</h3><p>Choose your team to explore watch-party venues and fan clubs.</p><button class="button" data-action="choose-team">Choose your team</button></div>';$('showMore').hidden=true;return;}
     const q=normal($('venueSearch').value),f=$('venueFilter').value;
-    const rows=teams[teamKey].chapters.filter(v=>(!q||normal([v.city,v.venue,v.name,v.addr].join(' ')).includes(q))&&(f!=='named'||namedVenue(v))&&(f!=='checked'||listingStatus(v).kind==='checked')&&(f!=='saved'||isSaved(teamKey,v.id)));
+    let rows=teams[teamKey].chapters.filter(v=>(!q||normal([v.city,v.venue,v.name,v.addr].join(' ')).includes(q))&&(f!=='named'||namedVenue(v))&&(f!=='checked'||listingStatus(v).kind==='checked')&&(f!=='saved'||isSaved(teamKey,v.id)));
+    rows=root.FanMapNearby.within(rows,nearbyPoint,Number($('nearbyRadius').value));
     $('resultCount').textContent=rows.length+' '+(rows.length===1?'location':'locations');
-    $('venueList').innerHTML=rows.slice(0,pageLimit).map(v=>card(v)).join('')||'<div class="empty"><h3>'+(q?'No matches in this search.':'More fan locations are on the way.')+'</h3><p>'+(q?'Try a nearby city, a different venue name, or clear the filters.':'Check the team or supporter directory for current meetups while we expand this team’s coverage.')+'</p>'+officialLink()+'</div>';
+    $('venueList').innerHTML=rows.slice(0,pageLimit).map(v=>card(v)).join('')||'<div class="empty"><h3>'+(q || nearbyPoint?'No matches in this search.':'More fan locations are on the way.')+'</h3><p>'+(q || nearbyPoint?'Try a larger radius, search by city, or clear the filters.':'Check the team or supporter directory for current meetups while we expand this team’s coverage.')+'</p>'+officialLink()+'</div>';
     $('showMore').hidden=rows.length<=pageLimit;
     $('showMore').textContent='Show more locations ('+Math.min(rows.length,pageLimit)+' of '+rows.length+')';
   }
@@ -375,7 +391,9 @@
   function bind() {
     $('teamButton').onclick=openTeams;$('teamSearch').oninput=renderTeams;$('categoryFilter').onchange=renderTeams;
     $('venueSearch').oninput=()=>{pageLimit=40;renderVenues();};$('venueFilter').onchange=()=>{pageLimit=40;renderVenues();};
-    $('clearSearch').onclick=()=>{$('venueSearch').value='';$('venueFilter').value='all';pageLimit=40;renderVenues();};
+    $('nearbyToggle').onclick=locateVenues;
+    $('nearbyRadius').onchange=()=>{pageLimit=40;renderVenues();};
+    $('clearSearch').onclick=()=>{$('venueSearch').value='';$('venueFilter').value='all';updateNearby(null);};
     $('showMore').onclick=()=>{pageLimit+=40;renderVenues();};$('aboutButton').onclick=()=>info(false);$('privacyButton').onclick=()=>info(true);
     $('newPin').onclick=()=>openPin();$('recenter').onclick=()=>{const s=currentStadium();if(s&&map)map.setView(s.start,17);};
     $('useLocation').onclick=()=>{

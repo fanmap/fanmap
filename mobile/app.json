@@ -1,1 +1,27 @@
-{"expo":{"name":"Fan Map","slug":"fan-map","scheme":"fanmap","version":"1.0.0","platforms":["ios","android"],"ios":{"bundleIdentifier":"com.fanmap.mobile"},"android":{"package":"com.fanmap.mobile"},"plugins":["expo-secure-store"]}}
+{
+  "expo": {
+    "name": "Fan Map",
+    "slug": "fan-map",
+    "scheme": "fanmap",
+    "version": "1.0.0",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.fanmap.mobile"
+    },
+    "android": {
+      "package": "com.fanmap.mobile"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Fan Map uses your location to find nearby places for your team."
+        }
+      ]
+    ]
+  }
+}
