@@ -332,6 +332,7 @@
   }
   function renderHome() {
     renderNews();
+    root.showFanGatherings(teamKey);
     const t=teams[teamKey],keys=Object.values(state.myTeams).filter(k=>own(teams,k));
     $('myTeams').innerHTML=keys.length?'<span class="quiet">My teams</span>'+keys.map(k=>'<button class="my-team'+(k===teamKey?' selected':'')+'" data-team="'+esc(k)+'">'+badge(k)+'<span>'+esc(teams[k].display)+'</span></button>').join('')+'<button class="text-button" data-action="choose-team">Choose a team +</button>':'';
     const locations=t?t.chapters:[];

@@ -43,6 +43,29 @@ Deno.serve(createHandler({
     if(error)throw error;
     return data?.updated_at ?? null;
   },
+  async listEvents(team:string,viewer:string) {
+    const {data,error}=await admin.rpc('fanmap_list_gatherings',{team,viewer});if(error)throw error;return data;
+  },
+  async publishEvent(row:{id:string,host_id:string}) {
+    const {error}=await admin.from('fanmap_gatherings').insert(row);
+    if(error?.code==='23505'){
+      const existing=await admin.from('fanmap_gatherings').select('id').eq('id',row.id).eq('host_id',row.host_id).maybeSingle();
+      if(existing.data)return;
+    }
+    if(error)throw error;
+  },
+  async editEvent(row:{id:string,host_id:string}) {
+    const {id,host_id,...changes}=row;
+    const {data,error}=await admin.from('fanmap_gatherings').update(changes).eq('id',id).eq('host_id',host_id).eq('cancelled',false).select('id').maybeSingle();
+    if(error)throw error;return !!data;
+  },
+  async cancelEvent(id:string,owner:string) {
+    const {data,error}=await admin.from('fanmap_gatherings').update({cancelled:true}).eq('id',id).eq('host_id',owner).select('id').maybeSingle();
+    if(error)throw error;return !!data;
+  },
+  async rsvp(gathering:string,viewer:string,choice:string) {
+    const {data,error}=await admin.rpc('fanmap_set_rsvp',{gathering,viewer,choice});if(error)throw error;return data;
+  },
   async readShare(id: string) {
     const {data,error} = await admin.from('fanmap_member_shares').select('pin').eq('id',id).is('revoked_at',null).gt('expires_at',new Date().toISOString()).maybeSingle();
     if(error)throw error;return data?.pin || null;

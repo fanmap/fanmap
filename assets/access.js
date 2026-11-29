@@ -25,7 +25,7 @@
   function safeReturnURL() {
     const u = new URL('/', location.origin);
     const here = new URL(location.href);
-    for (const key of ['team','view','venue','share']) {
+    for (const key of ['team','view','venue','share','event']) {
       const value = here.searchParams.get(key);
       if (value && /^[a-zA-Z0-9_-]{1,120}$/.test(value)) u.searchParams.set(key,value);
     }
@@ -77,7 +77,7 @@
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
-      if ([401,403].includes(response.status)) closeMembers('Please sign in with a verified account to continue.');
+      if (response.status===401 || (response.status===403 && action==='bootstrap')) closeMembers('Please sign in with a verified account to continue.');
       throw new Error(typeof body.error === 'string' ? body.error : 'Fan Map could not complete this request. Please try again.');
     }
     return body;
@@ -117,6 +117,7 @@
     } finally { opening=false; }
   }
   window.FANMAP_ACCESS=Object.freeze({
+    request,
     isAllowed:() => active,
     initialState:() => structuredClone(initialState),
     async headlines(team) {

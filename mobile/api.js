@@ -58,3 +58,9 @@ export async function headlines(team) {
 export async function saveMemberState(state, revision) {
   return request('/functions/v1/fanmap-access',{action:'save-state',state,revision:revision ?? null},accessToken);
 }
+
+export async function eventRequest(action, fields) {
+  const send=()=>request('/functions/v1/fanmap-access',{action,...fields},accessToken);
+  try {return await send();}
+  catch(e) {if(e.status===401 && await restore()) return send();throw e;}
+}

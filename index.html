@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="/assets/access.css?v=accounts1">
 <script defer src="/assets/access-config.js?v=accounts1"></script>
 <script defer src="/assets/access.js?v=accounts1"></script>
+<script defer src="/assets/gatherings.js"></script>
 </head>
 <body>
 <a class="skip" href="#publicHome">Skip to content</a>
@@ -60,6 +61,7 @@
   <section id="homeView" aria-label="Your game-day home">
     <div id="myTeams" class="my-teams" aria-label="Your saved teams"></div>
     <section id="teamNews" hidden aria-label="Team news"><div class="section-heading"><h2>Team news</h2><button class="text-button" data-action="refresh-news">Refresh</button></div><div id="newsArticles" aria-live="polite"></div></section>
+    <section id="gatherings" hidden><div class="section-heading"><h2>Upcoming gatherings</h2><div class="actions"><button class="button" id="hostGathering">Host a gathering</button><button class="text-button" id="refreshGatherings">Refresh events</button></div></div><p id="gatheringStatus" role="status"></p><div id="gatheringList" class="saved-grid"></div></section>
     <div class="home-actions">
       <button class="home-action" data-view="watch"><span class="action-symbol" aria-hidden="true">⌖</span><span class="eyebrow">WATCH PARTIES</span><h2>Find your people.</h2><p>Explore your team’s bars, watch-party venues, and fan clubs.</p><span class="action-link">Find a place to watch →</span></button>
       <button class="home-action" data-view="tailgate"><span class="action-symbol" aria-hidden="true">◎</span><span class="eyebrow">TAILGATES</span><h2>Make your meeting point.</h2><p>Start at your stadium, drop a pin, and text your crew the exact spot.</p><span class="action-link">Open your stadium map →</span></button>
@@ -97,6 +99,9 @@
   </section>
   <footer><span>Fan Map is independent and is not affiliated with the teams or venues listed.</span><button id="privacyButton">Privacy &amp; storage</button></footer>
 </main>
+<dialog id="gatheringDialog" aria-labelledby="gatheringTitle"><div class="dialog-heading"><h2 id="gatheringTitle">Host a gathering</h2><button class="close" id="closeGathering" aria-label="Close">×</button></div>
+<form id="gatheringForm"><label>Event title<input name="title" required minlength="2" maxlength="100"></label><label>Type<select name="kind"><option>Watch party</option><option>Tailgate</option><option>Alumni gathering</option></select></label>
+<label>Start time in your time zone<input type="datetime-local" name="starts_at" required></label><label>Public meeting place<input name="place" required minlength="2" maxlength="150"></label><label>Street address and city<input name="address" required minlength="3" maxlength="240"></label><label>Game-day details<textarea name="details" maxlength="1000"></textarea></label><p id="gatheringError" role="status"></p><button class="button" type="submit">Save gathering</button></form></dialog>
 <dialog id="teamDialog" aria-labelledby="teamDialogTitle">
   <div class="dialog-heading"><div><p class="eyebrow">FIND YOUR FANHOOD</p><h2 id="teamDialogTitle">Who are you here for?</h2></div><button class="close" data-close="teamDialog" aria-label="Close team selection">×</button></div>
   <p class="muted">Choose a team and get your whole game-day experience. Your account is required to explore.</p>

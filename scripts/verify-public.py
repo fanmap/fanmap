@@ -5,7 +5,7 @@ from datetime import datetime,timezone
 ROOT=Path(__file__).resolve().parents[1]
 BASE='https://fanmap.com'
 COMMIT=os.environ.get('GITHUB_SHA','manual')
-FILES=['index.html','assets/member-app.js','assets/access.js','assets/access-config.js','assets/access.css','assets/vendor/supabase-2.115.0.js','reset/index.html']
+FILES=['index.html','assets/gatherings.js','assets/member-app.js','assets/access.js','assets/access-config.js','assets/access.css','assets/vendor/supabase-2.115.0.js','reset/index.html']
 EXCLUDED=['mobile/App.js','assets/data/team-base.js','research/venue-research.json','supabase/migrations/20260909030000_member_access.sql']
 EXPECTED={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in FILES}
 def get(path,suffix):

@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {StatusBar} from 'react-native';
-import {register, restore, signIn, signOut, headlines, saveMemberState} from './api';
+import {register, restore, signIn, signOut, headlines, saveMemberState, eventRequest} from './api';
 
 function Button({title, onPress, disabled}) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={styles.button}><Text style={styles.buttonText}>{title}</Text></Pressable>;
@@ -68,6 +68,22 @@ export default function App() {
     const match=v=>v.id===id && v.teamKey===team;
     saveChange({...data.state,saved:places.some(match)?places.filter(v=>!match(v)):[...places,{id,teamKey:team}]});
   }
+  const [events,setEvents]=useState([]),[eventsStatus,setEventsStatus]=useState(''),[refresh,setRefresh]=useState(0);
+  useEffect(()=>{
+    let current=true;setEvents([]);setEventsStatus('');
+    if(team && data){
+      setEventsStatus('Loading gatherings…');
+      eventRequest('gatherings',{team}).then(result=>{
+        if(current){setEvents(result.events);setEventsStatus(result.events.length?'':'No upcoming gatherings posted.');}
+      }).catch(e=>{if(current)setEventsStatus(e.message);});
+    }
+    return ()=>{current=false;};
+  },[team,!!data,refresh]);
+  async function respond(id,choice){
+    setSaving(true);setMessage('');
+    try{await eventRequest('rsvp',{id,choice});setRefresh(v=>v+1);}
+    catch(e){setMessage(e.message);}finally{setSaving(false);}
+  }
   const query = search.toLowerCase().trim();
   const rows = selected ? selected.chapters.filter(v => [v.venue,v.name,v.addr,v.city].join(' ').toLowerCase().includes(query)) :
     Object.values(teams).filter(t => [t.display,t.league,t.category].join(' ').toLowerCase().includes(query));
@@ -88,6 +104,12 @@ export default function App() {
       <FlatList data={rows} ListHeaderComponent={selected && !search ? <View><Text style={styles.name}>Team news</Text>
       {!!newsStatus && <Text style={styles.detail}>{newsStatus}</Text>}
       {news.map(article=><Pressable accessibilityRole="link" key={article.link} style={styles.row} onPress={()=>Linking.openURL(article.link).catch(()=>setMessage('Story could not open.'))}><Text style={styles.detail}>{article.publisher}</Text><Text style={styles.name}>{article.title}</Text></Pressable>)}
+      <Text style={styles.name}>Upcoming gatherings</Text><Button title="Refresh events" onPress={()=>setRefresh(v=>v+1)}/>
+      {!!eventsStatus && <Text style={styles.detail}>{eventsStatus}</Text>}
+      {events.map(event=><View style={styles.row} key={event.id}><Text style={styles.name}>{event.title}</Text>
+      <Text style={styles.detail}>{new Date(event.starts_at).toLocaleString()} · {event.place}</Text><Text style={styles.detail}>{event.address}</Text>
+      {event.cancelled?<Text style={styles.detail}>Cancelled by host</Text>:<><Text style={styles.detail}>{event.going} going</Text>
+      {['Going','Interested','Not going'].map(choice=><Button key={choice} disabled={saving} title={(event.response===choice?'✓ ':'')+choice} onPress={()=>respond(event.id,choice)}/>)}</>}</View>)}
       <Text style={styles.name}>Watch-party places</Text></View> : null} keyboardShouldPersistTaps="handled" keyExtractor={item=>item.key || item.id} ListEmptyComponent={<Text style={styles.detail}>No matching listings.</Text>} renderItem={({item})=>
         selected ? <View style={styles.row}><Text style={styles.name}>{item.venue || item.name}</Text><Text style={styles.detail}>{[item.addr,item.city].filter(Boolean).join(', ')}</Text>
         <Button disabled={saving} title={(data.state?.saved||[]).some(v=>v.teamKey===team && v.id===item.id)?'Remove saved place':'Save place'} onPress={()=>toggleVenue(item.id)}/>

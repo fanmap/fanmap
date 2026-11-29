@@ -1,7 +1,7 @@
 /** The only directory/share API. Every data path passes server-side user validation. */
 const own = (o,k) => !!o && Object.prototype.hasOwnProperty.call(o,k);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const ACTIONS = new Set(['bootstrap','save-state','create-share']);
+const ACTIONS = new Set(['bootstrap','save-state','create-share','gatherings','publish-gathering','edit-gathering','cancel-gathering','rsvp']);
 export function cleanPin(p,teams) {
   if(!p || !own(teams,p.teamKey) || typeof p.name!=='string' || !p.name.trim() || p.name.length>80 || typeof p.note!=='string' || p.note.length>240 || !Number.isFinite(p.lat) || !Number.isFinite(p.lng) || Math.abs(p.lat)>90 || Math.abs(p.lng)>180)throw new Error('Invalid meeting point.');
   const date=typeof p.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)?p.date:'';
@@ -43,8 +43,30 @@ export function createHandler(services, allowedOrigins=['https://fanmap.com','ht
       const raw=await request.text();if(raw.length>65536)return reply({error:'Request is too large.'},413);
       let body;try{body=JSON.parse(raw);}catch{return reply({error:'Invalid request.'},400);}
       if(!ACTIONS.has(body?.action))return reply({error:'Unknown action.'},400);
+      if(body.action==='gatherings'){
+        if(typeof body.team!=='string' || body.team.length>120)return reply({error:'Choose a team.'},400);
+        return reply({events:await services.listEvents(body.team,user.id)});
+      }
+      if(body.action==='cancel-gathering' || body.action==='rsvp'){
+        if(!UUID.test(body.id))return reply({error:'Choose an event.'},400);
+        if(body.action==='cancel-gathering')return await services.cancelEvent(body.id,user.id)?reply({cancelled:true}):reply({error:'Event unavailable.'},404);
+        if(!['Going','Interested','Not going'].includes(body.choice))return reply({error:'Choose a valid RSVP.'},400);
+        return await services.rsvp(body.id,user.id,body.choice)?reply({saved:true}):reply({error:'This event has ended or was cancelled.'},409);
+      }
       const payload=await services.readPayload();
       if(!payload?.teams || !payload.colors || !payload.stadiums)return reply({error:'The member directory is not connected yet. Access remains locked.'},503);
+      if(body.action==='publish-gathering' || body.action==='edit-gathering'){
+        if(!(Date.parse(user.created_at)<=Date.now()-86400000))return reply({error:'Your account must be at least 24 hours old to publish an event.'},403);
+        const e=body.event || {};
+        const valid=(value,min,max)=>typeof value==='string' && value.trim().length>=min && value.trim().length<=max;
+        if(!UUID.test(e.id) || !own(payload.teams,e.team) || !['Watch party','Tailgate','Alumni gathering'].includes(e.kind) ||
+          !valid(e.title,2,100) || !valid(e.place,2,150) || !valid(e.address,3,240) || !valid(e.details,0,1000) ||
+          !(Date.parse(e.starts_at)>Date.now()))return reply({error:'Enter a future start time, title and public meeting address.'},400);
+        const row={id:e.id,host_id:user.id,team_key:e.team,kind:e.kind,title:e.title.trim(),place:e.place.trim(),
+          address:e.address.trim(),details:e.details.trim(),starts_at:new Date(e.starts_at).toISOString()};
+        if(body.action==='edit-gathering')return await services.editEvent(row)?reply({id:e.id}):reply({error:'Event unavailable.'},404);
+        await services.publishEvent(row);return reply({id:e.id},201);
+      }
       if(body.action==='bootstrap') {
         let sharedPin=null;
         if(body.share){

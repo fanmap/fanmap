@@ -38,3 +38,11 @@ test('member team limits include the active team and group college football with
 });
 
 test('writes require a revision from bootstrap',async()=>{const {handler}=fixture();assert.equal((await handler(req({action:'save-state',state:{}}))).status,409);});
+test('publishing requires a day-old verified account',async()=>{
+ const {handler}=fixture({id:'member',email_confirmed_at:'yes',profile:true,created_at:new Date().toISOString()});
+ assert.equal((await handler(req({action:'publish-gathering',event:{}}))).status,403);
+});
+test('RSVP validates the attendance choice',async()=>{
+ const {handler}=fixture();
+ assert.equal((await handler(req({action:'rsvp',id:'055dcf51-021b-4ff8-aa55-3bd9261208be',choice:'unexpected'}))).status,400);
+});

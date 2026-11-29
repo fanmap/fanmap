@@ -38,7 +38,7 @@ def guest(browser,name):
     ctx.close();print(name+': PASS guests, forged old profiles, missing backend, deep links, raw data URLs, and responsive layouts')
 
 def member(browser,name,denied=False):
-    ctx=browser.new_context(viewport={'width':390,'height':844});page=ctx.new_page();errors=[];state={}
+    ctx=browser.new_context(viewport={'width':390,'height':844});page=ctx.new_page();errors=[];state={};events=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.route('**/assets/access-config.js*',lambda r:r.fulfill(content_type='application/javascript',body=CONFIG))
     page.route('**/assets/vendor/supabase-2.115.0.js',lambda r:r.fulfill(content_type='application/javascript',body=SDK))
@@ -50,6 +50,11 @@ def member(browser,name,denied=False):
         if denied or route.request.headers.get('authorization')!='Bearer verified-test-token':route.fulfill(status=401,headers=headers,json={'error':'Session denied by server.'});return
         data=route.request.post_data_json
         if data['action']=='bootstrap':body={'payload':payload,'state':state,'sharedPin':None}
+        elif data['action']=='gatherings':body={'events':events}
+        elif data['action']=='publish-gathering':
+            events.append(dict(data['event'],going=0,hosting=True,cancelled=False,response=None));body={'id':events[0]['id']}
+        elif data['action']=='rsvp':
+            events[0].update(response=data['choice'],going=1);body={'saved':True}
         elif data['action']=='save-state':state=data['state'];body={'saved':True}
         else:body={'id':'055dcf51-021b-4ff8-aa55-3bd9261208be'}
         route.fulfill(status=200,headers=headers,json=body)
@@ -61,7 +66,14 @@ def member(browser,name,denied=False):
         assert not page.locator('#main').is_visible() and not page.evaluate('!!window.FANMAP_PRIVATE_DATA')
     else:
         page.wait_for_selector('#teamDialog[open]');page.locator('#teamSearch').fill('Arkansas');page.locator('#teamResults [data-team="arkansas"]').click()
-        page.wait_for_selector('#main:not([hidden])');page.locator('nav [data-view="watch"]').click();page.locator('#venueSearch').fill('Barcadia')
+        page.wait_for_selector('#main:not([hidden])')
+        page.locator('#hostGathering').click();form=page.locator('#gatheringForm')
+        for field,value in {'title':'Arkansas game night','place':'Alumni hall','address':'100 Main St, Fayetteville','starts_at':'2035-11-20T18:00'}.items():form.locator('[name="'+field+'"]').fill(value)
+        form.locator('button[type=submit]').click()
+        page.get_by_role('button',name='Going',exact=True).click()
+        page.wait_for_selector('#gatheringList [aria-pressed=true]')
+        assert '1 going' in page.locator('#gatheringList').inner_text()
+        page.locator('nav [data-view="watch"]').click();page.locator('#venueSearch').fill('Barcadia')
         page.locator('#venueList [data-action="venue"]').first.click();assert 'Barcadia' in page.locator('#watchDetail').inner_text()
         page.locator('nav [data-view="tailgate"]').click();page.wait_for_selector('#tailgateMap.leaflet-container')
         page.locator('#newPin').click();page.locator('#pinName').fill('Test crew');page.locator('#pinNote').fill('Gate instructions');page.locator('#pinForm button[type="submit"]').click()
