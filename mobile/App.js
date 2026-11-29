@@ -1,9 +1,9 @@
 import React, {useEffect, useState} from 'react';
-import {ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import {ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, Share, StyleSheet, Text, TextInput, View} from 'react-native';
 import * as Location from 'expo-location';
 import {within} from '../assets/nearby';
 import {StatusBar} from 'react-native';
-import {register, restore, signIn, signOut, headlines, saveMemberState, eventRequest} from './api';
+import {register, restore, availableProviders, socialSignIn, signIn, signOut, headlines, saveMemberState, eventRequest} from './api';
 
 function Button({title, onPress, disabled}) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={styles.button}><Text style={styles.buttonText}>{title}</Text></Pressable>;
@@ -21,6 +21,15 @@ export default function App() {
     setPoint(null);setData(result); setTeam(result?.state?.teamKey || ''); setSearch('');
   }
   useEffect(() => { restore().then(showMember).catch(e => setMessage(e.message)).finally(() => setBusy(false)); }, []);
+  const [providers,setProviders]=useState([]);
+  useEffect(()=>{ availableProviders().then(setProviders).catch(()=>{}); },[]);
+  async function connect(provider) {
+    setBusy(true);setMessage('');
+    try {
+      const result=await socialSignIn(provider);
+      if(result)showMember(result);
+    } catch(e) {setMessage(e.message);} finally {setBusy(false);}
+  }
   async function submit() {
     setMessage(''); setBusy(true);
     try {
@@ -82,6 +91,11 @@ export default function App() {
     }
     return ()=>{current=false;};
   },[team,!!data,refresh]);
+  async function shareInvite(title, params) {
+    const query=Object.entries({team,...params}).map(([key,value])=>key+'='+encodeURIComponent(value)).join('&');
+    try {await Share.share({message:title+' · https://fanmap.com/?'+query});}
+    catch {setMessage('Your device could not open sharing. Please try again.');}
+  }
   async function respond(id,choice){
     setSaving(true);setMessage('');
     try{await eventRequest('rsvp',{id,choice});setRefresh(v=>v+1);}
@@ -103,6 +117,7 @@ export default function App() {
     {busy ? <ActivityIndicator accessibilityLabel="Connecting" color="#eee"/> : !data ?
       <ScrollView keyboardShouldPersistTaps="handled"><Image source={require('./brand.png')} accessibilityLabel="Fan Map" resizeMode="contain" style={{width:120,height:80}}/>
       <Text style={styles.title}>Find your fanhood.</Text><Text style={styles.detail}>Find your team’s watch parties and fan clubs wherever game day takes you.</Text>
+      {providers.map(([id,label])=><Button key={id} title={'Continue with '+label} onPress={()=>connect(id)}/>)}
       {signup && <Field label="Display name" value={name} onChangeText={setName}/>}
       <Field label="Email address" autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail}/>
       <Field label="Password" secureTextEntry autoComplete={signup?'new-password':'current-password'} value={password} onChangeText={setPassword}/>
@@ -123,9 +138,11 @@ export default function App() {
       {events.map(event=><View style={styles.row} key={event.id}><Text style={styles.name}>{event.title}</Text>
       <Text style={styles.detail}>{new Date(event.starts_at).toLocaleString()} · {event.place}</Text><Text style={styles.detail}>{event.address}</Text>
       {event.cancelled?<Text style={styles.detail}>Cancelled by host</Text>:<><Text style={styles.detail}>{event.going} going</Text>
+      <Button title="Share gathering" onPress={()=>shareInvite(event.title,{event:event.id})}/>
       {['Going','Interested','Not going'].map(choice=><Button key={choice} disabled={saving} title={(event.response===choice?'✓ ':'')+choice} onPress={()=>respond(event.id,choice)}/>)}</>}</View>)}
       <Text style={styles.name}>Watch-party places</Text></View> : null} keyboardShouldPersistTaps="handled" keyExtractor={item=>item.key || item.id} ListEmptyComponent={<Text style={styles.detail}>No matching listings.</Text>} renderItem={({item})=>
         selected ? <View style={styles.row}><Text style={styles.name}>{item.venue || item.name}</Text><Text style={styles.detail}>{[item.addr,item.city].filter(Boolean).join(', ')}</Text>
+        <Button title="Share watch party" onPress={()=>shareInvite(item.venue||item.name,{view:'watch',venue:item.id})}/>
         <Button disabled={saving} title={(data.state?.saved||[]).some(v=>v.teamKey===team && v.id===item.id)?'Remove saved place':'Save place'} onPress={()=>toggleVenue(item.id)}/>
         {!!item.addr && <Button title="Directions" onPress={()=>Linking.openURL('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent([item.addr,item.city].filter(Boolean).join(', '))).catch(()=>setMessage('Directions could not open.'))}/>}</View> :
         <Pressable accessibilityRole="button" style={styles.row} onPress={()=>{setTeam(item.key);setSearch('');}}><Text style={styles.name}>{item.display}</Text><Text style={styles.detail}>{item.category} · {item.league}</Text></Pressable>}/>

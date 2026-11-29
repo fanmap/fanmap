@@ -44,6 +44,7 @@
     formVersion++;
     $('authSubmit').disabled = false;
     $('authReceipt').hidden = true;
+    $('providerOptions').hidden = !['signup','signin'].includes(next);
     mode = ['signup','signin','reset','password'].includes(next) ? next : 'signup';
     $('authTitle').textContent = {signup:'Find your fanhood.',signin:'Welcome back.',reset:'Reset your password.',password:'Set your new password.'}[mode];
     $('authNameField').hidden = mode !== 'signup'; $('authName').required = mode === 'signup';
@@ -113,6 +114,13 @@
       const {data,error}=await client.auth.getUser();
       if (error || !data.user || data.user.is_anonymous) return;
       user=data.user;
+      if(initialURL.searchParams.has('code')) {
+        try {
+          const query=sessionStorage.getItem('fanmap.oauth.invite');
+          sessionStorage.removeItem('fanmap.oauth.invite');
+          if(query) history.replaceState({},'',location.pathname+'?'+new URLSearchParams(query));
+        } catch {}
+      }
       if (!user.email_confirmed_at) { status('Verify your email before accessing locations and tools.'); return; }
       // A signed local flag, old preview profile or SDK session alone is never enough.
       const share = new URL(location.href).searchParams.get('share');
@@ -128,7 +136,7 @@
       if ($('authDialog').open) $('authDialog').close();
       await script('/assets/vendor/leaflet.js?v=accounts1');
       if (!active || mine !== generation) return;
-      await script('/assets/member-app.js?v=member3');
+      await script('/assets/member-app.js?v=social1');
     } catch (error) {
       closeMembers(); openAuth('signin'); status(error.message || 'Sign-in is unavailable. Please try again.');
     } finally { opening=false; }
@@ -164,9 +172,16 @@
   document.addEventListener('click', event => {
     const b=event.target.closest('button');if(!b)return;
     if (b.dataset.provider && client) {
+      const invite=new URLSearchParams();
+      for(const key of ['team','view','venue','event','share']) {
+        const value=new URL(location.href).searchParams.get(key);
+        if(value)invite.set(key,value);
+      }
+      try { sessionStorage.setItem('fanmap.oauth.invite',invite.toString()); } catch {}
+      status('Connecting to '+b.textContent.replace('Continue with ','')+'…');
       client.auth.signInWithOAuth({provider:b.dataset.provider, options:{redirectTo:location.origin + '/'}})
-        .then(({error}) => { if (error) $('accessNotice').textContent = error.message; })
-        .catch(() => { $('accessNotice').textContent = 'Could not connect. Try email sign-in.'; });
+        .then(({error}) => { if (error) status(error.message); })
+        .catch(() => { status('Could not connect. Try email sign-in.'); });
     }
     if(b.dataset.authMode)openAuth(b.dataset.authMode);
     if(b.dataset.closeAuth!==undefined)$('authDialog').close();
@@ -223,7 +238,7 @@
   window.addEventListener('pageshow', event => { if(event.persisted)location.reload(); });
   // No network requests, map tiles, catalog downloads or signup collection without configuration.
   if(new URL(location.href).searchParams.has('legacyInvite'))$('accessNotice').textContent='This older meeting-point link needs a new member-only invitation.';
-  if(['watch','map','parties','tailgate','tailgates','saved','fan'].includes(new URL(location.href).searchParams.get('view')) || new URL(location.href).searchParams.has('venue') || new URL(location.href).searchParams.has('share'))openAuth('signin');
+  if(['watch','map','parties','tailgate','tailgates','saved','fan'].includes(new URL(location.href).searchParams.get('view')) || new URL(location.href).searchParams.has('event') || new URL(location.href).searchParams.has('venue') || new URL(location.href).searchParams.has('share'))openAuth('signin');
   if(!configured)return;
   (async () => {
     try {
@@ -240,7 +255,9 @@
         if(['SIGNED_IN','INITIAL_SESSION'].includes(event))setTimeout(enter,0);
       });
       if($('authDialog').open)openAuth(mode);
-      if(initialURL.searchParams.get('auth')==='reset')openAuth('reset');
+      if(initialURL.searchParams.has('error') || callback.has('error')) {
+        openAuth('signin');status('Sign-in did not finish. Try again or use your email.');
+      } else if(initialURL.searchParams.get('auth')==='reset')openAuth('reset');
       else if(confirmedSignup) { openAuth('signin'); status('Your Fan Map email is confirmed. Sign in to continue.'); }
       else if(initialURL.searchParams.get('recover')==='1' && !initialURL.searchParams.has('code')) {
         openAuth('reset');status('Enter your email to get a fresh Fan Map reset link.');

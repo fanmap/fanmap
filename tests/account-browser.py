@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 BASE=os.environ.get('FANMAP_TEST_URL','http://127.0.0.1:8765')
 OUT=ROOT/'test-results';OUT.mkdir(exist_ok=True)
 BLOCKED=['assets/data/team-base.js','assets/data/team-catalog.js','assets/data/team-stadiums.js','assets/data/verified-locations.js','research/legacy-app.source.txt','research/venue-research.json','research/team-stadiums.json','supabase/migrations/20260909030000_member_access.sql']
-SDK="""window.supabase={createClient(){let signed=localStorage.getItem('test.signed')==='yes';const user={id:'member-a',email:'member@example.com',email_confirmed_at:'2026-09-09',is_anonymous:false};return {auth:{async getUser(){return {data:{user:signed?user:null}}},async getSession(){return {data:{session:signed?{access_token:'verified-test-token'}:null}}},async signUp(){return {data:{session:null}}},async signInWithPassword(){signed=true;localStorage.setItem('test.signed','yes');return {}},async signOut(){signed=false;localStorage.removeItem('test.signed');return {}},onAuthStateChange(){return {}},async resetPasswordForEmail(){return {}},async updateUser(){return {}}}}}};"""
+SDK="""window.supabase={createClient(){let signed=localStorage.getItem('test.signed')==='yes';const user={id:'member-a',email:'member@example.com',email_confirmed_at:'2026-09-09',is_anonymous:false};return {auth:{async getUser(){return {data:{user:signed?user:null}}},async getSession(){return {data:{session:signed?{access_token:'verified-test-token'}:null}}},async signInWithOAuth(args){window.testOAuth=args;return {}},async signUp(){return {data:{session:null}}},async signInWithPassword(){signed=true;localStorage.setItem('test.signed','yes');return {}},async signOut(){signed=false;localStorage.removeItem('test.signed');return {}},onAuthStateChange(){return {}},async resetPasswordForEmail(){return {}},async updateUser(){return {}}}}}};"""
 CONFIG="window.FANMAP_ACCESS_CONFIG={enabled:true,url:'https://test-project.supabase.co',publishableKey:'publishable_test_key_not_a_secret_123'};"
 
 def guest(browser,name):
@@ -86,6 +86,13 @@ def member(browser,name,denied=False):
         else:body={'id':'055dcf51-021b-4ff8-aa55-3bd9261208be'}
         route.fulfill(status=200,headers=headers,json=body)
     page.route('https://test-project.supabase.co/functions/v1/fanmap-access',api)
+    page.route('**/auth/v1/settings',lambda r:r.fulfill(json={'external':{'google':True,'apple':True,'facebook':False}}))
+    page.goto(BASE+'/?team=arkansas&event=invited',wait_until='networkidle')
+    assert page.get_by_role('button',name='Continue with Apple').is_visible()
+    assert not page.get_by_role('button',name='Continue with Facebook').is_visible()
+    page.get_by_role('button',name='Continue with Google').click()
+    assert page.evaluate("window.testOAuth.provider")=='google'
+    assert page.evaluate("sessionStorage.getItem('fanmap.oauth.invite')")=='team=arkansas&event=invited'
     page.goto(BASE,wait_until='networkidle');page.locator('.field-hero [data-auth-mode="signin"]').click()
     page.locator('#authEmail').fill('test@example.com');page.locator('#authPassword').fill('test-account-password');page.locator('#authSubmit').click()
     if denied:
@@ -99,6 +106,14 @@ def member(browser,name,denied=False):
         form.locator('button[type=submit]').click()
         page.get_by_role('button',name='Going',exact=True).click()
         page.wait_for_selector('#gatheringList [aria-pressed=true]')
+        page.get_by_role('button',name='Share gathering').click()
+        from urllib.parse import urlsplit,parse_qs
+        target=page.locator('#shareURL').input_value()
+        assert parse_qs(urlsplit(target).query)['event']==[events[0]['id']]
+        assert parse_qs(urlsplit(page.locator('#shareFacebook').get_attribute('href')).query)['u']==[target]
+        assert parse_qs(urlsplit(page.locator('#shareX').get_attribute('href')).query)['url']==[target]
+        assert page.get_by_role('button',name='Copy for Instagram').is_visible()
+        page.locator('[data-close="shareDialog"]').click()
         assert '1 going' in page.locator('#gatheringList').inner_text()
         page.locator('nav [data-view="watch"]').click()
         ctx.grant_permissions(['geolocation']);ctx.set_geolocation({'latitude':32.82,'longitude':-96.77})

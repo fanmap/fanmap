@@ -30,3 +30,19 @@ The frontend uses real email/password signup, email confirmation, sign-in, recov
 ## Tests
 
 `node --test tests/account-api.mjs` covers server policy with injected service doubles. `tests/account-browser.py` covers guests, forged local profiles, deep links, data-path exclusion, responsive layout, a mocked authenticated-member flow and server denial overriding a client session. These tests do not establish that a live Supabase project is configured. Existing directory, color and stadium regressions remain in the repository. No emails are sent by the browser test suite.
+
+## Social sign-in
+
+Register Fan Map with Google, Meta and Apple. For each web OAuth client, register
+`https://gmabefzpffdydqnpgwqe.supabase.co/auth/v1/callback` as the provider callback.
+Enter the provider-issued ID and secret in the matching Supabase Auth provider
+settings and enable the provider after its application is ready for public users.
+For Apple, use a Services ID and maintain the signing secret before it expires.
+Allow `fanmap://auth/callback` in the hosted Supabase redirect URL settings for the
+installed iOS and Android builds. The website returns to `https://fanmap.com/`.
+Both clients read enabled providers from the live Auth settings.
+
+Verify a first login, a repeat login, cancellation and an invitation opened on a
+signed-out device for each provider before announcing availability. Accounts retain
+their member state by Supabase user ID. Apple Hide My Email can create a separate
+identity when the relay address differs from an existing account email.

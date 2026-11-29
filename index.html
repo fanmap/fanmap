@@ -20,9 +20,9 @@
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="/assets/access.css?v=fieldguide1">
 <script defer src="/assets/access-config.js?v=authfix2"></script>
-<script defer src="/assets/access.js?v=authfeedback4"></script>
+<script defer src="/assets/access.js?v=social1"></script>
 <script defer src="/assets/nearby.js"></script>
-<script defer src="/assets/gatherings.js?v=routes1"></script>
+<script defer src="/assets/gatherings.js?v=social1"></script>
 </head>
 <body>
 <a class="skip" href="#publicHome">Skip to content</a>
@@ -45,7 +45,7 @@
     <div class="guest-hero field-hero-copy">
       <h1 id="publicTitle">Find Your<br>Fanhood.</h1>
       <p class="guest-lede">Find where your team watches the game. Text friends driving directions to a watch party or walking directions to your tailgate. Save the tailgate map before kickoff to open it without Wi-Fi.</p>
-      <div class="actions"><button class="button" hidden data-provider="google">Continue with Google</button><button class="button" hidden data-provider="facebook">Continue with Facebook</button><button class="button" data-auth-mode="signup">Create your account</button><button class="button secondary" data-auth-mode="signin">Sign in</button></div>
+      <div class="actions"><button class="button" data-auth-mode="signup">Create your account</button><button class="button secondary" data-auth-mode="signin">Sign in</button></div>
       <p id="accessNotice" role="status"></p>
     </div>
   </div>
@@ -76,7 +76,7 @@
 </section>
 <dialog id="authDialog" aria-labelledby="authTitle"><div class="dialog-heading"><h2 id="authTitle">Find your fanhood.</h2><button class="close" data-close-auth aria-label="Close account dialog">×</button></div><p class="muted">Sign in to access locations, stadium maps, saved places, and member invitations.</p>
   <div id="authUnavailable" role="status">Connecting to Fan Map…</div>
-  <form id="authForm" hidden><label id="authNameField"><span>Display name</span><input id="authName" name="display_name" autocomplete="nickname" minlength="2" maxlength="60" required></label><label id="authEmailField"><span>Email address</span><input id="authEmail" name="email" type="email" autocomplete="email" maxlength="254" required></label><label id="authPasswordField"><span>Password</span><input id="authPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label><button class="button wide" id="authSubmit" type="submit">Create account</button><div class="auth-options"><button type="button" id="authSwitch" data-auth-mode="signin">Already a member? Sign in</button><button type="button" data-auth-mode="reset">Forgot password?</button></div></form>
+  <div id="providerOptions" class="actions"><button class="button" hidden data-provider="google">Continue with Google</button><button class="button" hidden data-provider="facebook">Continue with Facebook</button><button class="button" hidden data-provider="apple">Continue with Apple</button></div><form id="authForm" hidden><label id="authNameField"><span>Display name</span><input id="authName" name="display_name" autocomplete="nickname" minlength="2" maxlength="60" required></label><label id="authEmailField"><span>Email address</span><input id="authEmail" name="email" type="email" autocomplete="email" maxlength="254" required></label><label id="authPasswordField"><span>Password</span><input id="authPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label><button class="button wide" id="authSubmit" type="submit">Create account</button><div class="auth-options"><button type="button" id="authSwitch" data-auth-mode="signin">Already a member? Sign in</button><button type="button" data-auth-mode="reset">Forgot password?</button></div></form>
   <p id="authStatus" role="status" aria-live="polite" tabindex="-1"></p><div id="authReceipt" hidden><button class="button" type="button" data-auth-mode="signin">Back to sign in</button> <button class="button secondary" type="button" data-auth-mode="reset">Try another email</button></div>
 </dialog>
 <div id="storageWarning" class="notice" role="status" hidden>Account sync is unavailable. Recent changes are only in this signed-in session.</div>
@@ -150,7 +150,7 @@
     <p id="pinError" role="alert" class="error"></p><button class="button wide" type="submit">Save meeting point</button>
   </form>
 </dialog>
-<dialog id="shareDialog" aria-labelledby="shareTitle"><div class="dialog-heading"><h2 id="shareTitle">Text your crew.</h2><button class="close" data-close="shareDialog" aria-label="Close sharing">×</button></div><p id="shareDescription" class="muted"></p><a id="smsLink" class="button wide">Send a text</a><div class="actions share-actions"><button id="nativeShare" class="button secondary">Share…</button><button id="copyLink" class="button secondary">Copy link</button></div><label><span>Shareable link</span><input id="shareURL" type="url" readonly></label><p id="shareStatus" class="quiet" role="status"></p></dialog>
+<dialog id="shareDialog" aria-labelledby="shareTitle"><div class="dialog-heading"><h2 id="shareTitle">Share your game-day plan.</h2><button class="close" data-close="shareDialog" aria-label="Close sharing">×</button></div><p id="shareDescription" class="muted"></p><a id="smsLink" class="button wide">Send a text</a><div class="actions share-actions"><a id="shareFacebook" target="_blank" rel="noopener noreferrer" class="button secondary">Facebook</a><a id="shareX" target="_blank" rel="noopener noreferrer" class="button secondary">X / Twitter</a><button id="shareInstagram" class="button secondary">Copy for Instagram</button><button id="nativeShare" class="button secondary">Share…</button><button id="copyLink" class="button secondary">Copy link</button></div><label><span>Shareable link</span><input id="shareURL" type="url" readonly></label><p id="shareStatus" class="quiet" role="status"></p></dialog>
 <dialog id="infoDialog" aria-labelledby="infoTitle"><div class="dialog-heading"><h2 id="infoTitle">A better game-day plan.</h2><button class="close" data-close="infoDialog" aria-label="Close information">×</button></div><div id="infoContent"></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <noscript><div class="loading">Fan Map needs JavaScript for team selection, maps, and sharing. Enable JavaScript and reload this page.</div></noscript>

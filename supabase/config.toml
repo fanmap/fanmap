@@ -6,7 +6,7 @@ verify_jwt = false
 # Production email callbacks for the fanmap.com web app.
 [auth]
 site_url = "https://fanmap.com"
-additional_redirect_urls = ["https://fanmap.com/reset/"]
+additional_redirect_urls = ["https://fanmap.com/reset/", "fanmap://auth/callback"]
 
 [functions.team-news]
 verify_jwt = false
