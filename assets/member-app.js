@@ -380,8 +380,9 @@
   }
   function externalCard(label,title,description,url,action,sponsored=false) {
     const safe=safeURL(url);if(!safe)return '';
-    const photo=label==='TEAM GEAR'?'team-gear':label==='TICKETS'?'game-tickets':null;
-    return '<a class="essential-card linked-card" href="'+esc(safe)+'" target="_blank" rel="noopener noreferrer'+(sponsored?' sponsored':'')+'">'+(photo?'<img src="/assets/brand/'+photo+'.webp" alt="" loading="lazy">':'')+'<p class="eyebrow">'+esc(label)+'</p><h3>'+esc(title)+'</h3><p class="muted">'+esc(description)+'</p><strong>'+esc(action)+' ↗</strong></a>';
+    const arkansasGear='https://fanatics.frgimages.com/arkansas-razorbacks/mens-fanatics-cardinal-arkansas-razorbacks-iconic-t-shirt_ss5_p-201045114+u-avusnsk2ig3vzmnv5epc+v-9icybyf7umx1lfvoerxb.jpg?_hv=2';
+    const photo=label==='TEAM GEAR' && teamKey==='arkansas'?arkansasGear:label==='TEAM GEAR'?'https://www.fanatics.com/content/assets/__0-1381085203729.737.svg':label==='TICKETS'?'https://newsroom.stubhub.com/wp-content/uploads/2025/11/sh-logo-negative_250x111.png':null;
+    return '<a class="essential-card linked-card" href="'+esc(safe)+'" target="_blank" rel="noopener noreferrer'+(sponsored?' sponsored':'')+'">'+(photo?'<img class="retailer-logo" src="'+esc(photo)+'" alt="" loading="lazy">':'')+'<p class="eyebrow">'+esc(label)+'</p><h3>'+esc(title)+'</h3><p class="muted">'+esc(description)+'</p><strong>'+esc(action)+' ↗</strong></a>';
   }
   function merchandiseURL() {
     const affiliates=root.FANMAP_AFFILIATES||{}, aliases={arkansas:'uark'};
@@ -409,8 +410,7 @@
       $('newsArticles').innerHTML=articles.map(article=>{
         const url=safeURL(article.link);
         const when=Date.parse(article.published),image=safeURL(article.image);
-        const backdrop={'ESPN':'game-tickets','Yahoo Sports':'game-day-welcome','CBS Sports':'stadium-arrival','HawgSports':'fayetteville-aerial'}[article.publisher]||'game-tickets';
-        return url?'<a class="desk-story" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" alt="" src="'+esc(image||'/assets/brand/'+backdrop+'.webp')+'"><div><small>'+esc(article.publisher)+(Number.isFinite(when)?' · '+esc(new Date(when).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})):'')+'</small><h3>'+esc(article.title)+'</h3></div></a>':'';
+        return url?'<a class="desk-story" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+(image?'<img loading="lazy" alt="" src="'+esc(image)+'">':'')+'<div><small>'+esc(article.publisher)+(Number.isFinite(when)?' · '+esc(new Date(when).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})):'')+'</small><h3>'+esc(article.title)+'</h3></div></a>':'';
 
       }).join('') || 'No recent stories for this team.';
     } catch {
@@ -477,7 +477,7 @@
     $('watchView').hidden=view!=='watch';$('tailgateView').hidden=view!=='tailgate';$('savedView').hidden=view!=='saved';
     for(const [id,section] of [['networkSection','home'],['myTeams','home'],['shopSection','shop'],['giveSection','give']]) $(id).hidden=view!=='home' && view!==section;
     const t=teams[teamKey];$('teamContext').textContent=t?t.category+' / '+t.league:'FIND YOUR FANHOOD';
-    $('pageTitle').textContent=view==='home'?(t?t.display+'. Your game day.':'Find your fanhood.'):view==='shop'?'Team gear and tickets.':view==='give'?'Support your team.':view==='news'?'From the sports desk.':view==='tailgate'?'Make game day a meet-up.':view==='saved'?'Keep your crew’s places close.':t?t.display+'. Anywhere.':'Your team. Your people.';
+    $('pageTitle').textContent=view==='home'?(t?t.display+'. Your game day.':'Find your fanhood.'):view==='shop'?'Team gear and tickets.':view==='give'?'Support your team.':view==='news'?'News':view==='tailgate'?'Make game day a meet-up.':view==='saved'?'Keep your crew’s places close.':t?t.display+'. Anywhere.':'Your team. Your people.';
     $('pageSubtitle').textContent=view==='home'?'Watch parties. Tailgates. Tickets. Team gear. Your people.':view==='shop'?'Shop gear or find a seat for game day.':view==='give'?'Giving and community links for your team.':view==='news'?'The latest team story from each available outlet.':view==='tailgate'?'Your stadium. Your meeting point. One text to your crew.':view==='saved'?'Your watch-party places and tailgate pins, ready for game day.':'Find watch-party venues and fan clubs. Never watch alone.';
     if(['home','give','shop','news'].includes(view)){renderHome();$('teamNews').hidden=!teamKey || !['home','news'].includes(view);$('gatherings').hidden=!teamKey || view!=='home';}
     if(view==='watch'){renderNetwork('watchNetworkMap','watch');renderVenues();if(selectedVenue)showVenue(selectedVenue,false);else clearDetail();}
@@ -489,6 +489,7 @@
     $('infoDialog').showModal();
   }
   function bind() {
+    $('newsArticles').addEventListener('error',event=>{if(event.target.tagName==='IMG')event.target.hidden=true;},true);
     $('teamButton').onclick=openTeams;$('teamSearch').oninput=renderTeams;$('categoryFilter').onchange=renderTeams;
     $('venueSearch').oninput=()=>{pageLimit=40;renderVenues();};$('venueFilter').onchange=()=>{pageLimit=40;renderVenues();};
     $('nearbyToggle').onclick=locateVenues;

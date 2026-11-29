@@ -79,3 +79,5 @@ html:not(.member-ready) .modes,html:not(.member-ready) #teamButton,html:not(.mem
 #watchView .results-panel{order:2}#watchView .map-panel:has(.map-placeholder){display:none}
 .member-ready .modes{min-width:0;overflow-x:auto}.member-ready .modes button{flex-shrink:0}
 @media(max-width:720px){#newsArticles{grid-auto-columns:85%}.member-ready .modes{justify-content:flex-start}.section-heading{flex-wrap:wrap}}
+
+.linked-card .retailer-logo{object-fit:contain;padding:2rem;background:#fff;box-sizing:border-box}.linked-card img[src*="stubhub.com"]{background:#30134e}.desk-story img[hidden]{display:none}.guide-image small{display:block;color:var(--muted);margin-top:.5rem}

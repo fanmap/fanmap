@@ -115,7 +115,10 @@ def member(browser,name,denied=False):
         assert 'ALUMNI NETWORK' in page.locator('#supportLinks').inner_text()
         page.locator('nav [data-view="shop"]').click()
         assert page.locator('#homeEssentials a img').count()==2
-        page.locator('nav [data-view="news"]').click()
+        assert 'fanatics.frgimages.com' in page.locator('#homeEssentials img').first.get_attribute('src')
+        assert 'stubhub.com' in page.locator('#homeEssentials img').last.get_attribute('src')
+        page.get_by_role('navigation',name='Explore Fan Map').get_by_role('button',name='News',exact=True).click()
+        assert page.locator('#newsArticles img').count()==0
         assert page.locator('#newsArticles').get_by_role('link',name='ESPN',exact=False).is_visible()
         page.locator('nav [data-view="home"]').click()
         page.locator('#hostGathering').click();form=page.locator('#gatheringForm')

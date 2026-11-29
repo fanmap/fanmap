@@ -46,31 +46,67 @@ Deno.serve(async req => {
     return [channel.item||[]].flat();
   }
   const results=await Promise.all(outlets.map(async outlet=>{
-    const search=new URL('https://news.google.com/rss/search');
+    const search=new URL('https://www.bing.com/news/search');
     const terms=key==='arkansas'?['arkansas','razorbacks','razorback','hogs']:[key];
-    const subject=terms.map(term=>'intitle:"'+term+'"').join(' OR ');
-    search.search=new URLSearchParams({q:'('+subject+') site:'+outlet.site,hl:'en-US',gl:'US',ceid:'US:en'}).toString();
+    search.search=new URLSearchParams({q:team+' sports site:'+outlet.site,format:'rss',sortbydate:'1'}).toString();
     const feeds=await Promise.allSettled([items(outlet.rss),items(search.href)]);
     const candidates:Article[]=[];
     feeds.forEach((feed,index)=>{
       if(feed.status!=='fulfilled')return;
       for(const row of feed.value) {
-        const title=label(row.title),link=String(row.link||''),time=Date.parse(row.pubDate);
+        const title=label(row.title),time=Date.parse(row.pubDate);
+        let link=String(row.link||'').replace(/&amp;/g,'&');
         const headline=title.toLowerCase();
         if(!terms.some(term=>headline.includes(term)) || (key==='arkansas' && /arkansas[–— -]+(?:state|st\b|pine bluff|little rock|monticello|fort smith|tech)|central arkansas|southern arkansas/i.test(headline) && !headline.includes('razorback')))continue;
+        if(/\bbox score\b|\blive score\b|\bplay-by-play\b/i.test(title))continue;
         if(!title || !Number.isFinite(time) || time>Date.now()+300000)continue;
-        let dest;try {dest=new URL(link);}catch{continue;}
-        const domain=outlet.site.split('/')[0];
-        if(dest.protocol!=='https:')continue;
-        if(index===0 && (!(dest.hostname===domain || dest.hostname.endsWith('.'+domain)) || !title.toLowerCase().includes(key)))continue;
-        if(index===1 && !link.startsWith('https://news.google.com/rss/articles/'))continue;
+        let dest;
+        try {
+          dest=new URL(link);
+          if(index===1 && dest.hostname==='www.bing.com')dest=new URL(dest.searchParams.get('url')||'');
+        } catch {continue;}
+        const [domain,...path]=outlet.site.split('/');
+        if(dest.protocol!=='https:' || !(dest.hostname===domain || dest.hostname.endsWith('.'+domain)))continue;
+        if(path.length && !dest.pathname.startsWith('/'+path.join('/')+'/'))continue;
+        link=dest.href;
         const media=[row['media:thumbnail'],row['media:content'],row.enclosure].flat().find(m=>m && /^https:\/\//.test(m['@_url']) && !/audio|video/.test(m['@_type']||m['@_medium']||''));
         const source=label(row.source?.['#text']||row.source);
-        candidates.push({title:source && title.endsWith(' - '+source)?title.slice(0,-source.length-3):title,link,publisher:outlet.name,published:new Date(time).toISOString(),image:media?.['@_url']||''});
+        candidates.push({title:source && title.endsWith(' - '+source)?title.slice(0,-source.length-3):title,link,publisher:outlet.name,published:new Date(time).toISOString(),image:media?.['@_url']||String(row['News:Image']||'').replace(/&amp;/g,'&').replace(/^http:\/\/www\.bing\.com\//,'https://www.bing.com/')});
       }
     });
+    if(key==='arkansas' && outlet.name==='ESPN'){
+      try {
+        const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/football/college-football/news?team=8',{signal:AbortSignal.timeout(4000)});
+        if(response.ok)for(const story of (await response.json()).articles||[]){
+          const link=story.links?.web?.href, time=Date.parse(story.published);
+          if(/^https:\/\/(?:www\.)?espn\.com\//.test(link) && Number.isFinite(time) && terms.some(term=>String(story.headline).toLowerCase().includes(term)))
+            candidates.push({title:label(story.headline),link,publisher:outlet.name,published:new Date(time).toISOString(),image:story.images?.[0]?.url||''});
+        }
+      } catch { /* The RSS feeds also carry ESPN coverage. */ }
+    }
     candidates.sort((a,b)=>Date.parse(b.published)-Date.parse(a.published));
-    return candidates[0] || (feeds.some(f=>f.status==='rejected')?stored?.articles.find(a=>a.publisher===outlet.name):null);
+    const story=candidates[0];
+    if(story && (!story.image || story.image.includes('bing.com/th?'))){
+      try {
+        // The destination was restricted to this publisher above. Never follow redirects to other hosts.
+        const response=await fetch(story.link,{redirect:'error',signal:AbortSignal.timeout(3500)});
+        if(response.ok && response.headers.get('content-type')?.includes('text/html')){
+          const reader=response.body?.getReader(), decoder=new TextDecoder();let head='';
+          if(reader)try {
+            while(head.length<160000 && !/<\/head>/i.test(head)){
+              const {done,value}=await reader.read();if(done)break;
+              head+=decoder.decode(value,{stream:true});
+            }
+          } finally {await reader.cancel();}
+          for(const tag of head.match(/<meta\b[^>]+>/gi)||[]){
+            if(!/\b(?:property|name)\s*=\s*["'](?:og:image(?::secure_url)?|twitter:image(?::src)?)["']/i.test(tag))continue;
+            const value=tag.match(/\bcontent\s*=\s*(["'])(.*?)\1/i)?.[2];
+            if(value){const image=new URL(value.replace(/&amp;/g,'&'),story.link);if(image.protocol==='https:'){story.image=image.href;break;}}
+          }
+        }
+      } catch { /* Retain the exact story's feed thumbnail when its page cannot be read. */ }
+    }
+    return story || (feeds.some(f=>f.status==='rejected')?stored?.articles.find(a=>a.publisher===outlet.name):null);
   }));
   const articles=results.filter((row):row is Article=>!!row).sort((a,b)=>Date.parse(b.published)-Date.parse(a.published));
   if(!articles.length)return reply({articles:[],message:'No matching stories available.'});
