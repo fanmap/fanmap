@@ -5,3 +5,10 @@ html:not(.member-ready) .modes,html:not(.member-ready) #teamButton,html:not(.mem
 @media(max-width:360px){.guest-hero h1{font-size:46px}.guest-actions .button{padding:8px;font-size:11px}.guest-home{padding-left:16px;padding-right:16px}}
 
 #teamNews{margin-bottom:2rem}.news-item{padding:1rem 0;border-bottom:1px solid var(--line)}.news-item h3{margin:.3rem 0}.news-item small{color:var(--muted)}.news-item a{color:inherit}.guest-home button[hidden]{display:none}
+
+.welcome-layout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:center;gap:clamp(2rem,5vw,5rem);margin-bottom:3.5rem}
+.welcome-layout .guest-hero{margin:0}
+.welcome-layout h1{font-size:clamp(3rem,5.5vw,4.8rem);line-height:1.04;margin:0 0 1.25rem}
+.welcome-layout .guest-lede{font-size:clamp(1.0625rem,1.5vw,1.25rem);line-height:1.6;max-width:38ch}
+.welcome-photo{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:1rem;display:block}
+@media(max-width:760px){.welcome-layout{grid-template-columns:1fr;gap:1.5rem;margin-bottom:2rem}.welcome-layout .guest-lede{max-width:50ch}.welcome-layout .actions{margin-bottom:0}.welcome-layout #accessNotice:empty{display:none}}
