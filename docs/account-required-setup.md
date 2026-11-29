@@ -2,9 +2,9 @@
 
 The public homepage explains Fan Map and routes visitors to **Create account** or **Sign in**. Guests cannot load the location directory, tailgate map, saved places, or member invitations. No demo profile or local flag is accepted as authorization.
 
-## Current deployment status
+## Historical activation notes
 
-The public access gate is fail closed. `assets/access-config.js` intentionally has `enabled: false` and no project credentials because a backend has not yet been connected. Registration/sign-in are not operational in that state, and the UI clearly says so. Do not enable it until the activation checklist below is complete.
+This section describes the earlier disabled build. See [current release status](feature-status.md) for the active member release. In that earlier build, the public access gate was fail closed. `assets/access-config.js` intentionally has `enabled: false` and no project credentials because a backend has not yet been connected. Registration/sign-in are not operational in that state, and the UI clearly says so. Do not enable it until the activation checklist below is complete.
 
 ## Public data exclusion
 
