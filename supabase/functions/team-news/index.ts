@@ -57,7 +57,7 @@ Deno.serve(async req => {
       for(const row of feed.value) {
         const title=label(row.title),link=String(row.link||''),time=Date.parse(row.pubDate);
         const headline=title.toLowerCase();
-        if(!terms.some(term=>headline.includes(term)) || (key==='arkansas' && /arkansas[–— -]+(?:state|pine bluff|little rock|monticello|fort smith|tech)|central arkansas|southern arkansas/i.test(headline) && !headline.includes('razorback')))continue;
+        if(!terms.some(term=>headline.includes(term)) || (key==='arkansas' && /arkansas[–— -]+(?:state|st\b|pine bluff|little rock|monticello|fort smith|tech)|central arkansas|southern arkansas/i.test(headline) && !headline.includes('razorback')))continue;
         if(!title || !Number.isFinite(time) || time>Date.now()+300000)continue;
         let dest;try {dest=new URL(link);}catch{continue;}
         const domain=outlet.site.split('/')[0];
