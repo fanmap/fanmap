@@ -44,6 +44,7 @@
     if(e.details)el.append(node('p',e.details));
     if(e.cancelled){el.append(node('strong','Cancelled by host'));return el;}
     el.append(node('p',e.going+' going'));
+    if(e.listed===false)el.append(node('p','Invite-only · '+Math.max(0,3-e.going)+' more Going to list this event. Share the invitation to gather RSVPs.'));
     const actions=node('div','');actions.className='actions';
     for(const choice of ['Going','Interested','Not going']){
       const b=button(choice,()=>change(b,'rsvp',{id:e.id,choice}));b.setAttribute('aria-pressed',String(e.response===choice));
@@ -60,7 +61,7 @@
     if(e.hosting){
       actions.append(button('Share with local fans',async()=>{
         try{await window.FANMAP_ACCESS.networkRpc('fanmap_local_invitations',{team_key:selected,share_event:e.id});
-          $('gatheringStatus').textContent='Invitation shared in your local network.';window.refreshLocalNetwork?.();}
+          $('gatheringStatus').textContent='Local sharing enabled. The invitation appears there once three verified members RSVP Going.';window.refreshLocalNetwork?.();}
         catch(error){$('gatheringStatus').textContent=error.message;}
       }));
       actions.append(button('Edit',()=>openForm(e)));
@@ -72,7 +73,7 @@
     if(!selected)return;
     const current=++generation;list.replaceChildren();$('gatheringStatus').textContent='Loading events…';
     try{
-      const {events}=await window.FANMAP_ACCESS.request('gatherings',{team:selected});
+      const {events}=await window.FANMAP_ACCESS.request('gatherings',{team:selected,invitation:new URL(location.href).searchParams.get('event')});
       if(current!==generation)return;
       const matches=events.filter(e=>{
         if(kind && (e.cancelled || e.kind!==kind))return false;
@@ -100,7 +101,7 @@
     if(game)game.caption='Scheduled game: '+game.name+' · '+(game.timeKnown?new Date(date).toISOString().replace('T',' ').slice(0,16)+' UTC':new Date(date).toISOString().slice(0,10));
     const slot=$(view+'EventSlot');
     if(section.parentNode!==slot)slot.append(section);
-    const key=JSON.stringify([team,view,game]);
+    const key=JSON.stringify([team,view,game,params.get('event')]);
     if(key===loaded)return;
     loaded=key;
     $('eventHeading').textContent=kind==='Tailgate'?'Find a tailgate':kind?'Find a watch party':'Upcoming events';
@@ -110,7 +111,7 @@
   };
   window.createLocalGathering=()=>{
     openForm();shareAfterCreate=true;
-    $('gatheringError').textContent='Your local fan network will see this invitation.';
+    $('gatheringError').textContent='Your local fan network will see this invitation once three verified members RSVP Going.';
   };
   $('hostGathering').onclick=()=>openForm();$('refreshGatherings').onclick=refresh;
   $('closeGathering').onclick=()=>$('gatheringDialog').close();
@@ -122,7 +123,7 @@
       $('gatheringDialog').close();
       let notice='';
       if(shareAfterCreate){
-        try{await window.FANMAP_ACCESS.networkRpc('fanmap_local_invitations',{team_key:selected,share_event:event.id});notice='Event created and shared with your local fans.';}
+        try{await window.FANMAP_ACCESS.networkRpc('fanmap_local_invitations',{team_key:selected,share_event:event.id});notice='Event created. Share your invitation to reach three Going and appear in the local network.';}
         catch{notice='Event created. Use “Share with local fans” on the event to retry sharing.';}
       }
       await refresh();if(notice)$('gatheringStatus').textContent=notice;

@@ -19,7 +19,7 @@ export function cleanState(s,teams) {
     myTeams[category]=s.teamKey;
   }
   const categories=Object.keys(myTeams);
-  if(categories.length>3 || (myTeams.College && myTeams.NFL))throw new Error('Choose up to three teams from different sports. College football and the NFL share one slot.');
+  if(categories.length>3)throw new Error('Choose up to three teams, one per category.');
   return {teamKey:own(teams,s.teamKey)?s.teamKey:'',myTeams,
     saved:saved.filter(v=>v&&own(teams,v.teamKey)&&typeof v.id==='string'&&teams[v.teamKey].chapters.some(c=>c.id===v.id)).map(v=>({teamKey:v.teamKey,id:v.id})),
     pins:pins.map(p=>cleanPin(p,teams))};
@@ -45,7 +45,8 @@ export function createHandler(services, allowedOrigins=['https://fanmap.com','ht
       if(!ACTIONS.has(body?.action))return reply({error:'Unknown action.'},400);
       if(body.action==='gatherings'){
         if(typeof body.team!=='string' || body.team.length>120)return reply({error:'Choose a team.'},400);
-        return reply({events:await services.listEvents(body.team,user.id)});
+        if(body.invitation!=null && !UUID.test(body.invitation))return reply({error:'Invalid event invitation.'},400);
+        return reply({events:await services.listEvents(body.team,user.id,body.invitation??null)});
       }
       if(body.action==='cancel-gathering' || body.action==='rsvp'){
         if(!UUID.test(body.id))return reply({error:'Choose an event.'},400);

@@ -75,11 +75,14 @@ export default function App() {
   }
   function followTeam() {
     const picks=data.state?.myTeams || {};
-    const sport=c=>['NFL','College'].includes(c)?'Football':c;
-    if (!Object.values(picks).includes(team) && (Object.keys(picks).length>=3 || Object.keys(picks).some(c=>sport(c)===sport(selected.category)))) {
-      setMessage('Choose up to three teams from different sports. College football and the NFL share one slot.'); return;
+    if(!picks[selected.category] && Object.keys(picks).length>=3){
+      setMessage('Remove one of your three teams before following another category.');return;
     }
     saveChange({...data.state,teamKey:team,myTeams:{...picks,[selected.category]:team}});
+  }
+  function removeTeam(){
+    const picks={...data.state.myTeams};delete picks[selected.category];
+    saveChange({...data.state,myTeams:picks,teamKey:team===data.state.teamKey?Object.values(picks)[0]||'':data.state.teamKey});
   }
   function toggleVenue(id) {
     const places=data.state?.saved || [];
@@ -131,7 +134,7 @@ export default function App() {
       <Text accessibilityLiveRegion="polite" style={styles.detail}>{message}</Text></ScrollView> :
       <><Text style={styles.title}>{selected?.display || 'Find your team'}</Text>
       <Text style={styles.detail}>{selected?'Watch-party places and fan clubs. Confirm game-day details with the host.':'Search the member directory by team, sport, or league.'}</Text>
-      {selected && data.state?.teamKey!==team && <Button disabled={saving} title="Set as my primary team" onPress={followTeam}/>}
+      {selected && (data.state?.myTeams?.[selected.category]===team ? <Button disabled={saving} title={"Remove "+selected.display} onPress={removeTeam}/> : <Button disabled={saving} title={data.state?.myTeams?.[selected.category]?"Replace "+teams[data.state.myTeams[selected.category]].display+" with "+selected.display:"Follow "+selected.display} onPress={followTeam}/>)}
       {selected && <Button title="Browse other teams" onPress={()=>{setTeam('');setSearch('');}}/>}
       {selected && <Button title={point?'Show all locations':'Use my location'} onPress={locate}/>}
       {selected && point && <View><Text style={styles.detail}>Approximate directory locations within {radius} miles</Text><View style={{flexDirection:'row',justifyContent:'space-between'}}>{[5,10,25,50].map(m=><Button key={m} title={m+' mi'} onPress={()=>setRadius(m)}/>)}</View></View>}
@@ -150,7 +153,7 @@ export default function App() {
       {!!eventsStatus && <Text style={styles.detail}>{eventsStatus}</Text>}
       {events.map(event=><View style={styles.row} key={event.id}><Text style={styles.name}>{event.title}</Text>
       <Text style={styles.detail}>{new Date(event.starts_at).toLocaleString()} · {event.place}</Text><Text style={styles.detail}>{event.address}</Text>
-      {event.cancelled?<Text style={styles.detail}>Cancelled by host</Text>:<><Text style={styles.detail}>{event.going} going</Text>
+      {event.cancelled?<Text style={styles.detail}>Cancelled by host</Text>:<><Text style={styles.detail}>{event.going} going</Text>{event.listed===false && <Text style={styles.detail}>Invite-only · {3-event.going} more Going to list this event.</Text>}
       <Button title={'Share '+event.kind.toLowerCase()} onPress={()=>shareInvite(event.title,{event:event.id})}/>
       {['Going','Interested','Not going'].map(choice=><Button key={choice} disabled={saving} title={(event.response===choice?'✓ ':'')+choice} onPress={()=>respond(event.id,choice)}/>)}</>}</View>)}
       <Text style={styles.name}>Watch-party places</Text></View> : null} keyboardShouldPersistTaps="handled" keyExtractor={item=>item.key || item.id} ListEmptyComponent={<Text style={styles.detail}>No matching listings.</Text>} renderItem={({item})=>

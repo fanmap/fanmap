@@ -104,6 +104,27 @@ def member(browser,name,denied=False):
     else:
         page.wait_for_selector('#teamDialog[open]');page.locator('#teamSearch').fill('Arkansas');page.locator('#teamResults [data-team="arkansas"]').click()
         page.wait_for_selector('#main:not([hidden])')
+        page.locator('[data-action="follow-team"]').click()
+        page.locator('[data-action="unfollow-team"]').wait_for()
+        def browse(key,label):
+            page.locator('#teamButton').click()
+            page.locator('#teamSearch').fill(label)
+            page.locator('#teamResults [data-team="'+key+'"]').click()
+        browse('nfl-nfl-dallas-cowboys','Dallas Cowboys')
+        assert state['myTeams']=={'College':'arkansas'}
+        page.locator('[data-action="follow-team"]').click()
+        page.locator('[data-action="unfollow-team"]').wait_for()
+        assert state['myTeams']=={'College':'arkansas','NFL':'nfl-nfl-dallas-cowboys'}
+        browse('college-big-ten-oregon','Oregon')
+        assert 'Replace Arkansas with Oregon' in page.locator('[data-action="follow-team"]').inner_text()
+        page.locator('[data-action="follow-team"]').click()
+        page.locator('[data-action="unfollow-team"]').wait_for()
+        page.locator('[data-action="unfollow-team"]').click()
+        page.locator('[data-action="follow-team"]').wait_for()
+        assert state['myTeams']=={'NFL':'nfl-nfl-dallas-cowboys'}
+        browse('arkansas','Arkansas')
+        page.locator('[data-action="follow-team"]').click()
+        page.locator('[data-action="unfollow-team"]').wait_for()
         fixture={'id':'test-game','date':'2099-11-20T20:00:00Z','name':'Arkansas at Kentucky','competitions':[{
             'competitors':[{'team':{'id':'8'},'homeAway':'away'}],
             'venue':{'fullName':'Rupp Arena','address':{'city':'Lexington','state':'KY'}},

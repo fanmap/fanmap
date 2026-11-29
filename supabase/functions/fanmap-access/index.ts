@@ -44,8 +44,8 @@ Deno.serve(createHandler({
     if(error)throw error;
     return data?.updated_at ?? null;
   },
-  async listEvents(team:string,viewer:string) {
-    const {data,error}=await admin.rpc('fanmap_list_gatherings',{team,viewer});if(error)throw error;return data;
+  async listEvents(team:string,viewer:string,invitation:string|null) {
+    const {data,error}=await admin.rpc('fanmap_visible_gatherings',{team,viewer,invitation});if(error)throw error;return data;
   },
   async publishEvent(row:{id:string,host_id:string}) {
     const {error}=await admin.from('fanmap_gatherings').insert(row);

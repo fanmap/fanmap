@@ -22,7 +22,7 @@
       if(current!==version)return;
       if(state.follow){
         $('localSummary').textContent='Add this team to My teams to join its local network.';
-        button(actions,'Choose a team',()=>$('teamButton').click());return;
+        button(actions,'Manage my teams',()=>$('myTeams').scrollIntoView({block:'center'}));return;
       }
       if(!state.joined){
         $('localSummary').textContent='Find other '+display+' fans near you, even before someone hosts a game.';

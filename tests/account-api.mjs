@@ -34,7 +34,7 @@ test('member team limits include the active team and group college football with
  const picks={College:'College',Soccer:'Soccer',MLB:'MLB'};
  assert.deepEqual(cleanState({myTeams:picks,teamKey:'College'},teams).myTeams,picks);
  assert.throws(()=>cleanState({myTeams:picks,teamKey:'NHL'},teams));
- assert.throws(()=>cleanState({myTeams:{College:'College'},teamKey:'NFL'},teams));
+ assert.deepEqual(cleanState({myTeams:{College:'College'},teamKey:'NFL'},teams).myTeams,{College:'College',NFL:'NFL'});
 });
 
 test('writes require a revision from bootstrap',async()=>{const {handler}=fixture();assert.equal((await handler(req({action:'save-state',state:{}}))).status,409);});

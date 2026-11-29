@@ -116,14 +116,29 @@
   }
   function selectTeam(key) {
     if(!own(teams,key))return;
-    const picks=Object.values(state.myTeams);
-    const sport=category=>category==='NFL'||category==='College'?'Football':category;
-    if(!picks.includes(key)){
-      if(picks.length>=3){toast('You already have three teams.');return;}
-      if(picks.some(k=>sport(teams[k].category)===sport(teams[key].category))){toast('You already have a team in this sport.');return;}
+    teamKey=key; selectedVenue=''; sharedPin=null; pageLimit=40; view='home';
+    $('venueSearch').value=''; if($('teamDialog').open)$('teamDialog').close(); navigate(); render();
+  }
+  let changingTeams=false;
+  async function changeFollow(remove){
+    if(changingTeams||!teams[teamKey])return;
+    const key=teamKey,category=teams[key].category,picks={...state.myTeams};
+    if(remove){if(picks[category]!==key)return;delete picks[category];}
+    else{
+      if(!picks[category] && Object.keys(picks).length>=3){toast('Remove a team from My teams to open a slot.');return;}
+      picks[category]=key;
     }
-    teamKey=key; state.teamKey=key; state.myTeams[teams[key].category]=key; selectedVenue=''; sharedPin=null; pageLimit=40; persist();
-    $('venueSearch').value=''; if($('teamDialog').open)$('teamDialog').close(); setTheme(); navigate(); render();
+    const primary=remove?(Object.values(picks).includes(state.teamKey)?state.teamKey:Object.values(picks)[0]||''):key;
+    changingTeams=true;
+    const previous={picks:state.myTeams,primary:state.teamKey};
+    state.myTeams=picks;state.teamKey=primary;
+    try{
+      await root.FANMAP_ACCESS.saveState(state);
+      toast(remove?'Team removed from My teams.':'My teams updated.');
+    }catch(error){
+      state.myTeams=previous.picks;state.teamKey=previous.primary;
+      toast(error.message || 'Team changes could not be saved. Reload and try again.');
+    }finally{changingTeams=false;root.showLocalNetwork('','');render();}
   }
   function openTeams() {
     $('teamSearch').value=''; $('categoryFilter').value=''; renderTeams(); $('teamDialog').showModal(); setTimeout(()=>$('teamSearch').focus(),30);
@@ -458,7 +473,11 @@
     renderNews();
 
     const t=teams[teamKey],keys=Object.values(state.myTeams).filter(k=>own(teams,k));
-    $('myTeams').innerHTML=keys.length?'<span class="quiet">My teams</span>'+keys.map(k=>'<button class="my-team'+(k===teamKey?' selected':'')+'" data-team="'+esc(k)+'">'+badge(k)+'<span>'+esc(teams[k].display)+'</span></button>').join('')+'<button class="text-button" data-action="choose-team">Choose a team +</button>':'';
+    const followed=t&&keys.includes(teamKey),previous=t&&state.myTeams[t.category];
+    const label=followed?'Remove '+t.display:previous?'Replace '+teams[previous].display+' with '+t.display:'Follow '+(t?.display||'team');
+    $('myTeams').innerHTML='<span class="quiet">My teams · '+keys.length+' of 3</span>'+keys.map(k=>'<button class="my-team" data-team="'+esc(k)+'">'+esc(teams[k].display)+'</button>').join('')+
+      (t?'<button class="button secondary small" data-action="'+(followed?'unfollow-team':'follow-team')+'">'+esc(label)+'</button>':'')+
+      '<button class="text-button" data-action="choose-team">Browse teams</button>';
     $('homeEssentials').innerHTML=essentials();
     if(view==='home')renderNetwork('networkMap',networkKind);
     renderSupport(t);
@@ -569,17 +588,18 @@
       if(b.dataset.view){view=b.dataset.view;navigate();render();return;}
       const action=b.dataset.action,key=b.dataset.key,id=b.dataset.id;
       if(action==='choose-team')openTeams();
+      if(action==='follow-team'||action==='unfollow-team')changeFollow(action==='unfollow-team');
       if(action==='refresh-news')renderNews(true);
       if(action==='save')saveVenue(key,id);
       if(action==='download-guide')downloadGuide();
       if(action==='import-device')importDevice();
       if(action==='share-venue')shareVenue(key,id);
       if(action==='close-detail'){selectedVenue='';clearDetail();renderVenues();navigate();}
-      if(action==='venue'){if(!findVenue(key,id))return;teamKey=key;view='watch';state.teamKey=key;persist();selectedVenue=id;render();navigate();showVenue(id);}
+      if(action==='venue'){if(!findVenue(key,id))return;teamKey=key;view='watch';selectedVenue=id;render();navigate();showVenue(id);}
       const p=b.dataset.pin?getPin(b.dataset.pin):null;
       if(action==='share-pin'&&p)sharePin(p);
       if(action==='offline-pin'&&p)downloadPinMap(p,b);
-      if(action==='view-pin'&&p){teamKey=p.teamKey;view='tailgate';state.teamKey=teamKey;persist();render();navigate();if(map)map.setView([p.lat,p.lng],18);}
+      if(action==='view-pin'&&p){teamKey=p.teamKey;view='tailgate';render();navigate();if(map)map.setView([p.lat,p.lng],18);}
       if(action==='import-pin'&&p){if(state.pins.length>=100){toast('Delete a meeting point before saving another.');return;}if(!state.pins.some(x=>x.id===p.id))state.pins.push({...p});const ok=persist();renderPins();renderSaved();toast(ok?'Saving the meeting point to your account…':'Saved for this session only.');}
       if(action==='delete-pin'&&p&&confirm('Delete “'+p.name+'” from your account? Links already shared will still work.')){state.pins=state.pins.filter(x=>x.id!==p.id);persist();renderPins();renderSaved();if(view==='tailgate')renderTailgate();if(view==='home')renderNetwork('networkMap',networkKind);}
     });

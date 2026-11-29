@@ -21,12 +21,12 @@
 <link rel="stylesheet" href="/assets/access.css?v=mobile-flow1">
 <script defer src="/assets/sponsors.js"></script>
 <script defer src="/assets/access-config.js?v=authfix2"></script>
-<script defer src="/assets/access.js?v=local1"></script>
+<script defer src="/assets/access.js?v=teams3"></script>
 <script defer src="/assets/nearby.js"></script>
 <script defer src="/assets/schedule-data.js?v=events2"></script>
 <script defer src="/assets/schedule-view.js?v=events2"></script>
-<script defer src="/assets/local-network.js"></script>
-<script defer src="/assets/gatherings.js?v=local1"></script>
+<script defer src="/assets/local-network.js?v=teams3"></script>
+<script defer src="/assets/gatherings.js?v=teams3"></script>
 </head>
 <body>
 <a class="skip" href="#publicHome">Skip to content</a>
@@ -60,7 +60,7 @@
   <section class="field-guide" aria-labelledby="field-guide-title">
     <div class="guide-image"><img src="/assets/brand/game-day-welcome.webp" width="1200" height="800" loading="lazy" alt="Fans welcome a friend to their table for the game."></div>
     <div class="guide-copy"><h2 id="field-guide-title">Make a game-day plan.</h2>
-      <dl><dt>Follow your teams</dt><dd>Pick up to three teams across different sports. See their latest headlines and upcoming gatherings in one place.</dd>
+      <dl><dt>Follow your teams</dt><dd>Follow up to three teams, one per category. College and NFL teams have separate slots. See their latest headlines and upcoming gatherings in one place.</dd>
       <dt>Find a place to watch</dt><dd>Search by city or check nearby fan clubs and watch-party venues. Save a favorite and text the driving directions to a friend.</dd>
       <dt>Get a group together</dt><dd>RSVP to a gathering or host your own. Pick the time and place, then invite friends by text.</dd></dl>
     </div>
@@ -138,11 +138,11 @@
   <footer><span>Fan Map is independent and is not affiliated with the teams or venues listed.</span><button id="privacyButton">Privacy &amp; storage</button></footer>
 </main>
 <dialog id="gatheringDialog" aria-labelledby="gatheringTitle"><div class="dialog-heading"><h2 id="gatheringTitle">Create an event</h2><button class="close" id="closeGathering" aria-label="Close">×</button></div>
-<form id="gatheringForm"><label>Event title<input name="title" required minlength="2" maxlength="100"></label><label>Type<select name="kind"><option>Watch party</option><option>Tailgate</option><option>Alumni gathering</option></select></label>
+<form id="gatheringForm"><p>Invite fans with your event link. Your event appears in team and local listings once three verified members RSVP Going.</p><label>Event title<input name="title" required minlength="2" maxlength="100"></label><label>Type<select name="kind"><option>Watch party</option><option>Tailgate</option><option>Alumni gathering</option></select></label>
 <label>Start time in your time zone<input type="datetime-local" name="starts_at" required></label><label>Public meeting place<input name="place" required minlength="2" maxlength="150"></label><label>Street address and city<input name="address" required minlength="3" maxlength="240"></label><label>Game-day details<textarea name="details" maxlength="1000"></textarea></label><p id="gatheringError" role="status"></p><button class="button" type="submit">Save event</button></form></dialog>
 <dialog id="teamDialog" aria-labelledby="teamDialogTitle">
-  <div class="dialog-heading"><div><p class="eyebrow">FIND YOUR FANHOOD</p><h2 id="teamDialogTitle">Who are you here for?</h2></div><button class="close" data-close="teamDialog" aria-label="Close team selection">×</button></div>
-  <p class="muted">Choose a team and get your whole game-day experience. Your account is required to explore.</p>
+  <div class="dialog-heading"><div><p class="eyebrow">FIND YOUR FANHOOD</p><h2 id="teamDialogTitle">Browse teams</h2></div><button class="close" data-close="teamDialog" aria-label="Close team selection">×</button></div>
+  <p class="muted">Open any team to explore. Use My teams on its home page to follow, replace, or remove a team.</p>
   <label class="dialog-search"><span>Search teams</span><input id="teamSearch" type="search" placeholder="Team name, sport, or league" autocomplete="off" maxlength="100"></label>
   <label><span>Sport or category</span><select id="categoryFilter"><option value="">All sports &amp; categories</option></select></label>
   <div id="teamResults" class="team-results" aria-label="Team choices"></div><p id="teamCount" class="quiet" role="status"></p>
