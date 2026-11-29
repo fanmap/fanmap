@@ -48,6 +48,12 @@
     const date=new Date(game.date);
     return game.timeKnown?date.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):date.toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'UTC'})+' · Time TBD';
   }
-  const api={load,readGames,when,mapLink,source,arkansasHomes};
+  function activityUrl(team,view,game){
+    const params=new URLSearchParams({team,view,match:game.name,kickoff:game.date});
+    if(!game.timeKnown)params.set('tbd','1');
+    if(game.venue)params.set('ground',[game.venue,game.city].filter(Boolean).join(', '));
+    return '/?'+params.toString();
+  }
+  const api={activityUrl,load,readGames,when,mapLink,source,arkansasHomes};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.FanSchedules=api;
 })(globalThis);

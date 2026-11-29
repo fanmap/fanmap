@@ -3,6 +3,7 @@
   const $=id=>document.getElementById(id);
   const section=$('gatherings'), list=$('gatheringList'), form=$('gatheringForm');
   let selected='', loaded='', generation=0, draftId='', editing=false;
+  let kind='',game=null;
   function node(tag,text) {
     const el=document.createElement(tag);el.textContent=text;return el;
   }
@@ -17,7 +18,18 @@
   }
   function openForm(event) {
     form.reset();editing=!!event;draftId=event?.id || crypto.randomUUID();
-    $('gatheringTitle').textContent=editing?'Edit gathering':'Host a gathering';
+    const type=event?.kind || kind;
+    form.elements.kind.disabled=!!kind && !editing;
+    $('gatheringTitle').textContent=editing?'Edit '+type.toLowerCase():kind?'Create a '+kind.toLowerCase():'Create an event';
+    if(!editing && kind){
+      form.elements.kind.value=kind;
+      if(game){
+        form.elements.title.value=(kind+' for '+game.name).slice(0,100);
+        form.elements.details.value=game.caption+(game.ground?'\nGame venue: '+game.ground:'');
+        if(game.timeKnown){const start=new Date(game.date);form.elements.starts_at.value=new Date(start-start.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+      }
+    }
+    form.querySelector('button[type="submit"]').textContent=editing?'Save changes':kind?'Create '+kind.toLowerCase():'Create event';
     if(event){
       for(const key of ['title','kind','place','address','details'])form.elements[key].value=event[key];
       const date=new Date(event.starts_at);
@@ -44,7 +56,7 @@
     const route='https://www.google.com/maps/dir/?api=1&travelmode='+(walk?'walking':'driving')+'&destination='+encodeURIComponent(e.address);
     sms.href='sms:'+(/iPad|iPhone|iPod/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(e.title+' · '+e.place+' · '+new Date(e.starts_at).toLocaleString()+'\n'+(walk?'Walking':'Driving')+' directions: '+route+'\n'+invite.href);actions.append(sms);
     const directions=node('a','Directions');directions.className=sms.className;directions.target='_blank';directions.rel='noopener noreferrer';directions.href=route;actions.append(directions);
-    actions.append(button('Share gathering',()=>window.showFanShare(e.title,invite.href,'Join us at '+e.place+' for '+e.title+'.',(walk?'Walking':'Driving')+' directions: '+route)));
+    actions.append(button('Share '+e.kind.toLowerCase(),()=>window.showFanShare(e.title,invite.href,'Join us at '+e.place+' for '+e.title+'.',(walk?'Walking':'Driving')+' directions: '+route)));
     if(e.hosting){
       actions.append(button('Edit',()=>openForm(e)));
       const cancel=button('Cancel event',()=>{if(confirm('Cancel '+e.title+' for all attendees?'))change(cancel,'cancel-gathering',{id:e.id});});actions.append(cancel);
@@ -53,53 +65,50 @@
   }
   async function refresh(){
     if(!selected)return;
-    const current=++generation;list.replaceChildren();$('gatheringStatus').textContent='Loading gatherings…';
+    const current=++generation;list.replaceChildren();$('gatheringStatus').textContent='Loading events…';
     try{
       const {events}=await window.FANMAP_ACCESS.request('gatherings',{team:selected});
       if(current!==generation)return;
-      list.replaceChildren(...events.map(card));$('gatheringStatus').textContent=events.length?'':'No upcoming gatherings posted for this team.';
+      const matches=events.filter(e=>{
+        if(kind && (e.cancelled || e.kind!==kind))return false;
+        if(!game)return true;
+        const day=game.timeKnown?new Date(game.date).toLocaleDateString():new Date(game.date).toLocaleDateString(undefined,{timeZone:'UTC'});
+        const gameLine=(e.details||'').split('\n').find(line=>line.startsWith('Scheduled game: '));
+        return gameLine?gameLine===game.caption:new Date(e.starts_at).toLocaleDateString()===day;
+      });
+      list.replaceChildren(...matches.map(card));
+      const plural=kind==='Tailgate'?'tailgates':kind?'watch parties':'events';
+      $('gatheringStatus').textContent=matches.length?'':'No '+plural+' listed '+(game?'for this game day.':'for this team yet.');
       const id=new URL(location.href).searchParams.get('event');
-      if(id && events.some(e=>e.id===id))$('gathering-'+id).scrollIntoView({block:'center'});
+      if(id && matches.some(e=>e.id===id))$('gathering-'+id).scrollIntoView({block:'center'});
     }catch(e){if(current===generation)$('gatheringStatus').textContent=e.message;}
   }
-  window.showFanGatherings=team=>{
-    selected=team;section.hidden=!team;
-    if(team!==loaded){loaded=team;generation++;list.replaceChildren();if(team)refresh();}
-  };
-  let meetupRequest=0;
-  window.findFanGameGatherings=async(team,game)=>{
-    const request=++meetupRequest;
-    const dialog=$('gameMeetups'),results=$('gameMeetupResults');
-    $('gameMeetupTitle').textContent=game.name;
-    results.replaceChildren(node('p','Looking for team gatherings…'));
-    dialog.showModal();
-    try{
-      const {events}=await window.FANMAP_ACCESS.request('gatherings',{team});
-      if(request!==meetupRequest || !dialog.open)return;
-      const day=new Date(game.date).toLocaleDateString();
-      const matches=events.filter(e=>!e.cancelled && (e.title==='Meetup for '+game.name || new Date(e.starts_at).toLocaleDateString()===day));
-      results.replaceChildren(node('p',matches.length?'Team gatherings on game day. Confirm the matchup and meeting place with the host.':'No team gatherings listed for this game day yet.'));
-      for(const e of matches){
-        const url=new URL('/',location.origin);url.searchParams.set('team',team);url.searchParams.set('event',e.id);
-        const a=node('a',e.title+' · '+e.place);a.href=url.href;a.className='button secondary small';results.append(a);
-      }
-      results.append(button('Host a meetup',()=>{dialog.close();window.planFanGame(team,game);}));
-    }catch(e){if(request===meetupRequest)results.replaceChildren(node('p',e.message));}
-  };
-  $('closeGameMeetups').onclick=()=>$('gameMeetups').close();
-  window.planFanGame=(team,game)=>{
-    selected=team;openForm();
-    form.elements.title.value=('Meetup for '+game.name).slice(0,100);
-    form.elements.details.value='Game venue: '+([game.venue,game.city].filter(Boolean).join(', ')||'To be announced')+'. Add your crew’s specific meeting point.';
-    if(game.timeKnown){const start=new Date(game.date);form.elements.starts_at.value=new Date(start-start.getTimezoneOffset()*60000).toISOString().slice(0,16);}
-    $('gatheringTitle').textContent='Plan a game meetup';
+  window.showFanGatherings=(team,view,params)=>{
+    const visible=team && ['home','watch','tailgate'].includes(view);
+    section.hidden=!visible;
+    if(!visible){generation++;loaded='';return;}
+    selected=team;
+    kind=view==='watch'?'Watch party':view==='tailgate'?'Tailgate':'';
+    const date=params.get('kickoff'),name=params.get('match');
+    game=kind && params.get('team')===team && name && Number.isFinite(Date.parse(date))
+      ?{name:name.slice(0,200),date,timeKnown:params.get('tbd')!=='1',ground:(params.get('ground')||'').slice(0,250)}:null;
+    if(game)game.caption='Scheduled game: '+game.name+' · '+(game.timeKnown?new Date(date).toISOString().replace('T',' ').slice(0,16)+' UTC':new Date(date).toISOString().slice(0,10));
+    const slot=$(view+'EventSlot');
+    if(section.parentNode!==slot)slot.append(section);
+    const key=JSON.stringify([team,view,game]);
+    if(key===loaded)return;
+    loaded=key;
+    $('eventHeading').textContent=kind==='Tailgate'?'Find a tailgate':kind?'Find a watch party':'Upcoming events';
+    $('hostGathering').textContent=kind?'Create a '+kind.toLowerCase():'Create an event';
+    $('gameContext').textContent=game?game.name+' · '+window.FanSchedules.when(game):'';
+    refresh();
   };
   $('hostGathering').onclick=()=>openForm();$('refreshGatherings').onclick=refresh;
   $('closeGathering').onclick=()=>$('gatheringDialog').close();
   form.onsubmit=async ev=>{
     ev.preventDefault();const submit=form.querySelector('button[type=submit]');submit.disabled=true;
     try{
-      const event=Object.fromEntries(new FormData(form));event.id=draftId;event.team=selected;event.starts_at=new Date(event.starts_at).toISOString();
+      const event=Object.fromEntries(new FormData(form));event.kind=form.elements.kind.value;event.id=draftId;event.team=selected;event.starts_at=new Date(event.starts_at).toISOString();
       await window.FANMAP_ACCESS.request(editing?'edit-gathering':'publish-gathering',{event});
       $('gatheringDialog').close();await refresh();
     }catch(e){$('gatheringError').textContent=e.message;}

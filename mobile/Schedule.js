@@ -31,6 +31,7 @@ export default function Schedule({teamKey, team, styles}) {
         <Text style={styles.detail}>{[game.venue,game.city].filter(Boolean).join(', ') || 'Venue to be announced'}</Text>
         <Text style={styles.detail}>{game.networks.join(', ') || 'TV / stream not listed'}</Text>
         {!!game.venue && <Button title="Venue map" onPress={()=>open(api.mapLink([game.venue,game.city].filter(Boolean).join(', ')))}/>}
+        {!/cancel|postpon/i.test(game.status) && ['watch','tailgate'].map(view=><Button key={view} title={view==='watch'?'Watch parties':'Tailgates'} onPress={()=>open('https://fanmap.com'+api.activityUrl(teamKey,view,game))}/>)}
         {!!game.source && <Button title="Game details" onPress={()=>open(game.source)}/>}
       </View>)}
       <Button title="Schedule source" onPress={()=>open(api.source(team))}/>

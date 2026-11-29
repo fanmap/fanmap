@@ -26,7 +26,10 @@
       const actions=el('div','');actions.className='actions';
       if(g.venue)actions.append(btn('Venue map',()=>viewVenue([g.venue,g.city].filter(Boolean).join(', '))));
       if(!past&&!/cancel|postpon/i.test(g.status)){
-        actions.append(btn('Find game-day meetups',()=>window.findFanGameGatherings(key,g)),btn('Plan a meetup',()=>window.planFanGame(key,g)));
+        for(const [view,label] of [['watch','Watch parties'],['tailgate','Tailgates']]){
+          const a=el('a',label);a.href=api.activityUrl(key,view,g);a.className='button secondary small';
+          a.dataset.gamePage='';actions.append(a);
+        }
       }
       if(g.source)actions.append(link('Game details',g.source));
       if(g.status&&!/scheduled/i.test(g.status))card.append(el('small',g.status));

@@ -127,12 +127,23 @@ def member(browser,name,denied=False):
         page.get_by_role('button',name='Venue map',exact=True).first.click()
         assert 'Rupp%20Arena' in page.locator('#gameVenuePreview iframe').get_attribute('src')
         page.get_by_role('button',name='Close venue map').click()
-        page.get_by_role('button',name='Find game-day meetups').first.click()
-        page.locator('#gameMeetupResults').get_by_text('No team gatherings',exact=False).wait_for()
-        page.locator('#closeGameMeetups').click()
-        page.get_by_role('button',name='Plan a meetup').first.click()
-        assert page.locator('#gatheringForm [name="title"]').input_value()=='Meetup for Arkansas at Kentucky'
-        page.locator('#closeGathering').click()
+        for view,label,kind in [('watch','Watch parties','Watch party'),('tailgate','Tailgates','Tailgate')]:
+            page.locator('#fixtureList').get_by_role('link',name=label,exact=True).first.click()
+            assert page.locator('#'+view+'EventSlot #eventHeading').inner_text()=='Find a '+kind.lower()
+            assert 'Arkansas at Kentucky' in page.locator('#gameContext').inner_text()
+            page.locator('#hostGathering').click()
+            assert page.locator('#gatheringForm [name="kind"]').input_value()==kind
+            assert page.locator('#gatheringForm [name="title"]').input_value()==kind+' for Arkansas at Kentucky'
+            assert page.locator('#gatheringForm [name="starts_at"]').input_value()
+            form=page.locator('#gatheringForm')
+            form.locator('[name="place"]').fill('Game day test venue')
+            form.locator('[name="address"]').fill('100 Test Street, Lexington')
+            form.locator('button[type=submit]').click()
+            page.locator('#gatheringList h3').get_by_text(kind+' for Arkansas at Kentucky',exact=True).wait_for()
+            assert page.locator('#gatheringList article').count()==1
+            assert events[-1]['kind']==kind
+            page.go_back()
+        events.clear()
         page.locator('#menuToggle').click()
         page.locator('nav [data-view="home"]').click()
         assert page.locator('#memberMenu').is_hidden()
@@ -180,7 +191,7 @@ def member(browser,name,denied=False):
         form.locator('button[type=submit]').click()
         page.get_by_role('button',name='Going',exact=True).click()
         page.wait_for_selector('#gatheringList [aria-pressed=true]')
-        page.get_by_role('button',name='Share gathering').click()
+        page.get_by_role('button',name='Share watch party').click()
         from urllib.parse import urlsplit,parse_qs
         target=page.locator('#shareURL').input_value()
         assert parse_qs(urlsplit(target).query)['event']==[events[0]['id']]

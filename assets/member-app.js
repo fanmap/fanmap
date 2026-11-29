@@ -357,7 +357,7 @@
       link.href = URL.createObjectURL(blob); link.download = 'Fan-Map-' + (pin.name.replace(/[^a-z0-9]+/gi,'-') || 'tailgate') + '.png';
       document.body.append(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-      toast('Open the downloaded image for your tailgate pin and meetup notes.');
+      toast('Open the downloaded image for your tailgate pin and tailgate notes.');
     } catch {
       toast('Map unavailable. Connect to the internet and try a pin in a U.S. imagery coverage area.');
     } finally {
@@ -456,7 +456,7 @@
   }
   function renderHome() {
     renderNews();
-    if(view==='home')root.showFanGatherings(teamKey);
+
     const t=teams[teamKey],keys=Object.values(state.myTeams).filter(k=>own(teams,k));
     $('myTeams').innerHTML=keys.length?'<span class="quiet">My teams</span>'+keys.map(k=>'<button class="my-team'+(k===teamKey?' selected':'')+'" data-team="'+esc(k)+'">'+badge(k)+'<span>'+esc(teams[k].display)+'</span></button>').join('')+'<button class="text-button" data-action="choose-team">Choose a team +</button>':'';
     $('homeEssentials').innerHTML=essentials();
@@ -501,11 +501,12 @@
     $('watchView').hidden=view!=='watch';$('tailgateView').hidden=view!=='tailgate';$('savedView').hidden=view!=='saved';
     for(const [id,section] of [['networkSection','home'],['myTeams','home'],['shopSection','shop'],['giveSection','give']]) $(id).hidden=view!=='home' && view!==section;
     const t=teams[teamKey];$('teamContext').textContent=t?t.category+' / '+t.league:'FIND YOUR FANHOOD';
-    $('pageTitle').textContent=view==='home'?(t?t.display+'. Your game day.':'Find your fanhood.'):view==='shop'?'Team gear and tickets.':view==='give'?'Support your team.':view==='schedule'?'Game schedule.':view==='news'?'News':view==='tailgate'?'Make game day a meet-up.':view==='saved'?'Keep your crew’s places close.':t?t.display+'. Anywhere.':'Your team. Your people.';
+    $('pageTitle').textContent=view==='home'?(t?t.display+'. Your game day.':'Find your fanhood.'):view==='shop'?'Team gear and tickets.':view==='give'?'Support your team.':view==='schedule'?'Game schedule.':view==='news'?'News':view==='tailgate'?'Find your tailgate.':view==='saved'?'Keep your crew’s places close.':t?t.display+'. Anywhere.':'Your team. Your people.';
     $('pageSubtitle').textContent=view==='home'?'Watch parties. Tailgates. Tickets. Team gear. Your people.':view==='shop'?'Shop gear or find a seat for game day.':view==='give'?'Giving and community links for your team.':view==='schedule'?'Find your game, venue and broadcast.':view==='news'?'The latest team story from each available outlet.':view==='tailgate'?'Your stadium. Your meeting point. One text to your crew.':view==='saved'?'Your watch-party places and tailgate pins, ready for game day.':'Find watch-party venues and fan clubs. Never watch alone.';
     if(['home','give','shop','news','schedule'].includes(view)){renderHome();$('teamNews').hidden=!teamKey || !['home','news'].includes(view);$('gatherings').hidden=!teamKey || view!=='home';}
     if(view==='watch'){renderNetwork('watchNetworkMap','watch');renderVenues();if(selectedVenue)showVenue(selectedVenue,false);else clearDetail();}
     if(view==='tailgate')renderTailgate();if(view==='saved')renderSaved();
+    root.showFanGatherings(teamKey,view,new URL(location.href).searchParams);
     window.showGameSchedule(teamKey,t,view);
     renderSponsor();
   }
@@ -555,6 +556,11 @@
     $('copyLink').onclick=$('shareInstagram').onclick=async event=>{const instagram=event.currentTarget===$('shareInstagram');try{if(!navigator.clipboard)throw new Error('Unavailable');await navigator.clipboard.writeText($('shareURL').value);$('shareStatus').textContent=instagram?'Link copied. Paste it into an Instagram DM or a Story link sticker.':'Link copied.';}catch{$('shareURL').focus();$('shareURL').select();$('shareStatus').textContent='Select and copy the link above.';}};
     $('nativeShare').onclick=async()=>{try{await navigator.share(shareData);}catch(e){if(e.name!=='AbortError')$('shareStatus').textContent='Sharing is unavailable here. Copy the link or send a text instead.';}};
     document.addEventListener('click',e=>{
+      const gameLink=e.target.closest('a[data-game-page]');
+      if(gameLink && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
+        e.preventDefault();history.pushState({},'',gameLink.href);readRoute();render();
+        $('eventHeading').scrollIntoView({block:'center'});return;
+      }
       const b=e.target.closest('button');if(!b)return;
       if(b.dataset.close){$(b.dataset.close).close();return;}
       if(b.dataset.team){selectTeam(b.dataset.team);return;}

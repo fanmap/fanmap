@@ -89,9 +89,9 @@ export default function App() {
   useEffect(()=>{
     let current=true;setEvents([]);setEventsStatus('');
     if(team && data){
-      setEventsStatus('Loading gatherings…');
+      setEventsStatus('Loading events…');
       eventRequest('gatherings',{team}).then(result=>{
-        if(current){setEvents(result.events);setEventsStatus(result.events.length?'':'No upcoming gatherings posted.');}
+        if(current){setEvents(result.events);setEventsStatus(result.events.length?'':'No upcoming events posted.');}
       }).catch(e=>{if(current)setEventsStatus(e.message);});
     }
     return ()=>{current=false;};
@@ -144,12 +144,12 @@ export default function App() {
       <Text style={styles.name}>News</Text>
       {!!newsStatus && <Text style={styles.detail}>{newsStatus}</Text>}
       {news.map(article=><Pressable accessibilityRole="link" key={article.link} style={styles.row} onPress={()=>Linking.openURL(article.link).catch(()=>setMessage('Story could not open.'))}><Text style={styles.detail}>{article.publisher}</Text><Text style={styles.name}>{article.title}</Text></Pressable>)}
-      <Text style={styles.name}>Upcoming gatherings</Text><Button title="Refresh events" onPress={()=>setRefresh(v=>v+1)}/>
+      <Text style={styles.name}>Upcoming events</Text><Button title="Refresh events" onPress={()=>setRefresh(v=>v+1)}/>
       {!!eventsStatus && <Text style={styles.detail}>{eventsStatus}</Text>}
       {events.map(event=><View style={styles.row} key={event.id}><Text style={styles.name}>{event.title}</Text>
       <Text style={styles.detail}>{new Date(event.starts_at).toLocaleString()} · {event.place}</Text><Text style={styles.detail}>{event.address}</Text>
       {event.cancelled?<Text style={styles.detail}>Cancelled by host</Text>:<><Text style={styles.detail}>{event.going} going</Text>
-      <Button title="Share gathering" onPress={()=>shareInvite(event.title,{event:event.id})}/>
+      <Button title={'Share '+event.kind.toLowerCase()} onPress={()=>shareInvite(event.title,{event:event.id})}/>
       {['Going','Interested','Not going'].map(choice=><Button key={choice} disabled={saving} title={(event.response===choice?'✓ ':'')+choice} onPress={()=>respond(event.id,choice)}/>)}</>}</View>)}
       <Text style={styles.name}>Watch-party places</Text></View> : null} keyboardShouldPersistTaps="handled" keyExtractor={item=>item.key || item.id} ListEmptyComponent={<Text style={styles.detail}>No matching listings.</Text>} renderItem={({item})=>
         selected ? <View style={styles.row}><Text style={styles.name}>{item.venue || item.name}</Text><Text style={styles.detail}>{[item.addr,item.city].filter(Boolean).join(', ')}</Text>
