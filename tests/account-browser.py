@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 BASE=os.environ.get('FANMAP_TEST_URL','http://127.0.0.1:8765')
 OUT=ROOT/'test-results';OUT.mkdir(exist_ok=True)
 BLOCKED=['assets/data/team-base.js','assets/data/team-catalog.js','assets/data/team-stadiums.js','assets/data/verified-locations.js','research/legacy-app.source.txt','research/venue-research.json','research/team-stadiums.json','supabase/migrations/20260909030000_member_access.sql']
-SDK="""window.supabase={createClient(){let signed=localStorage.getItem('test.signed')==='yes';const user={id:'member-a',email:'member@example.com',email_confirmed_at:'2026-09-09',is_anonymous:false};return {async rpc(name,args){if(name==='fanmap_city_search')return {data:[{id:4460243,label:'Charlotte, NC, US'}]};if(name==='fanmap_local_invitations')return {data:[]};const key='test.local.'+args.team_key;if(args.operation==='join')sessionStorage.setItem(key,'yes');if(args.operation==='leave')sessionStorage.removeItem(key);return {data:sessionStorage.getItem(key)?{joined:true,city:'Charlotte, NC, US',members:15}:{joined:false}}},auth:{async getUser(){return {data:{user:signed?user:null}}},async getSession(){return {data:{session:signed?{access_token:'verified-test-token'}:null}}},async signInWithOAuth(args){window.testOAuth=args;return {}},async signUp(){return {data:{session:null}}},async signInWithPassword(){signed=true;localStorage.setItem('test.signed','yes');return {}},async signOut(){signed=false;localStorage.removeItem('test.signed');return {}},onAuthStateChange(){return {}},async resetPasswordForEmail(){return {}},async updateUser(){return {}}}}}};"""
+SDK="""window.supabase={createClient(){let signed=localStorage.getItem('test.signed')==='yes';const user={id:'member-a',email:'member@example.com',email_confirmed_at:'2026-09-09',is_anonymous:false};return {async rpc(name,args){if(name==='fanmap_intros'){if(args.action==='enable')sessionStorage.setItem('introNick',args.nickname);if(args.action==='request')sessionStorage.setItem('introSent','yes');return {data:{enabled:!!sessionStorage.introNick,nickname:sessionStorage.introNick,fans:[{id:'peer',name:'Gold Fan',interest:'Watch party',state:sessionStorage.introSent?'sent':'available'}]}}}if(name==='fanmap_city_search')return {data:[{id:4460243,label:'Charlotte, NC, US'}]};if(name==='fanmap_local_invitations')return {data:[]};const key='test.local.'+args.team_key;if(args.operation==='join')sessionStorage.setItem(key,'yes');if(args.operation==='leave')sessionStorage.removeItem(key);return {data:sessionStorage.getItem(key)?{joined:true,city:'Charlotte, NC, US',members:15}:{joined:false}}},auth:{async getUser(){return {data:{user:signed?user:null}}},async getSession(){return {data:{session:signed?{access_token:'verified-test-token'}:null}}},async signInWithOAuth(args){window.testOAuth=args;return {}},async signUp(){return {data:{session:null}}},async signInWithPassword(){signed=true;localStorage.setItem('test.signed','yes');return {}},async signOut(){signed=false;localStorage.removeItem('test.signed');return {}},onAuthStateChange(){return {}},async resetPasswordForEmail(){return {}},async updateUser(){return {}}}}}};"""
 CONFIG="window.FANMAP_ACCESS_CONFIG={enabled:true,url:'https://test-project.supabase.co',publishableKey:'publishable_test_key_not_a_secret_123'};"
 
 def guest(browser,name):
@@ -174,6 +174,12 @@ def member(browser,name,denied=False):
         local.get_by_role('button',name='Search cities').click()
         local.get_by_role('button',name='Charlotte, NC, US').click()
         page.wait_for_function("document.querySelector('#localSummary').textContent.includes('15 Arkansas fans')")
+        page.locator('#menuToggle').click()
+        page.locator('nav [data-view="fans"]').click()
+        local.get_by_placeholder('Nickname').fill('Rodeo')
+        local.get_by_role('button',name='Open to introductions').click()
+        local.get_by_role('button',name='Say hello').click()
+        local.get_by_text('Sent requests',exact=True).wait_for()
         local.get_by_role('button',name='Create a watch party').click()
         assert page.locator('#gatheringDialog').is_visible()
         assert 'local fan network' in page.locator('#gatheringError').inner_text()

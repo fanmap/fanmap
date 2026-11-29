@@ -37,7 +37,7 @@ export default function LocalFans({team,name,styles}){
     }catch(e){if(request===generation.current)setMessage(e.message);}
   }
   const open=path=>Linking.openURL('https://fanmap.com/?team='+encodeURIComponent(team)+path).catch(()=>setMessage('Could not open Fan Map.'));
-  return <View style={styles.row}><Text style={styles.name}>Fans near you</Text>
+  return <View style={styles.row}><Text style={styles.name}>Fans near you</Text><Button title="Fans near me · introductions" onPress={()=>open('&view=fans')}/>
     <Text style={styles.detail}>{state?.joined?(state.members?state.members+' '+name+' fans near '+state.city:'Your local network near '+state.city)+'. Within 25 miles of your chosen city.':state?.follow?'Follow this team to join its local network.':'Choose a city to find fans before game day.'}</Text>
     {state && !state.follow && <Button title={state.joined?'Change city':'Choose my city'} onPress={()=>edit(true)}/>}
     {editing && <View><Text style={styles.detail}>Only your chosen city is saved. Optional GPS is rounded before lookup. City data by GeoNames (CC BY 4.0).</Text>

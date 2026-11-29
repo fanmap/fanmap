@@ -136,7 +136,7 @@
       if ($('authDialog').open) $('authDialog').close();
       await script('/assets/vendor/leaflet.js?v=accounts1');
       if (!active || mine !== generation) return;
-      await script('/assets/member-app.js?v=teams3');
+      await script('/assets/member-app.js?v=intros1');
     } catch (error) {
       closeMembers(); openAuth('signin'); status(error.message || 'Sign-in is unavailable. Please try again.');
     } finally { opening=false; }
@@ -245,7 +245,7 @@
   window.addEventListener('pageshow', event => { if(event.persisted)location.reload(); });
   // No network requests, map tiles, catalog downloads or signup collection without configuration.
   if(new URL(location.href).searchParams.has('legacyInvite'))$('accessNotice').textContent='This older meeting-point link needs a new member-only invitation.';
-  if(['watch','map','parties','tailgate','tailgates','saved','fan','shop','give','news','schedule'].includes(new URL(location.href).searchParams.get('view')) || new URL(location.href).searchParams.has('event') || new URL(location.href).searchParams.has('venue') || new URL(location.href).searchParams.has('share'))openAuth('signin');
+  if(['watch','map','parties','tailgate','tailgates','saved','fan','shop','give','news','schedule','fans'].includes(new URL(location.href).searchParams.get('view')) || new URL(location.href).searchParams.has('event') || new URL(location.href).searchParams.has('venue') || new URL(location.href).searchParams.has('share'))openAuth('signin');
   if(!configured)return;
   (async () => {
     try {

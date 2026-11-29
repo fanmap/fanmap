@@ -5,7 +5,7 @@ insert into public.fanmap_cities values
  (-101,'Nearby test','Nearby test','NC','US',35.238,-80.8,0),
  (-102,'Distant test','Distant test','WY','US',41.311,-105.591,0);
 do $$
-declare attendees uuid[]:=array[]::uuid[]; outsider uuid:=gen_random_uuid(); member uuid; viewer uuid; outing uuid:=gen_random_uuid(); result jsonb; team text:='wyoming-quorum-test-'||gen_random_uuid()::text;
+declare peer_a uuid; peer_b uuid; attendees uuid[]:=array[]::uuid[]; outsider uuid:=gen_random_uuid(); member uuid; viewer uuid; outing uuid:=gen_random_uuid(); result jsonb; team text:='wyoming-quorum-test-'||gen_random_uuid()::text;
 begin
  for i in 1..16 loop
    member:=gen_random_uuid();
@@ -25,6 +25,27 @@ begin
  result:=public.fanmap_local_network(team);
  if (result->>'members')::integer is distinct from 15 or (result->>'watch')::integer is distinct from 15 then raise exception 'Nearby Wyoming result incorrect: %',result; end if;
  insert into public.fanmap_gatherings(id,host_id,team_key,kind,title,place,address,starts_at) values(outing,viewer,team,'Watch party','Test game','Test venue','Test address',now()+interval '2 days');
+ -- Introductions require a separate opt-in from each fan.
+ if public.fanmap_intros(team)->>'enabled' <> 'false' then raise exception 'Introductions defaulted on'; end if;
+ perform public.fanmap_intros(team,'enable','Rodeo');
+ select intro_id into peer_a from public.fanmap_local_fans where member_id=viewer;
+ perform set_config('request.jwt.claim.sub',attendees[2]::text,true);
+ result:=public.fanmap_intros(team,'enable','Gold Fan');
+ if jsonb_array_length(result->'fans')<>1 then raise exception 'Unconsented fan card'; end if;
+ select intro_id into peer_b from public.fanmap_local_fans where member_id=attendees[2];
+ result:=public.fanmap_intros(team,'request',null,peer_a);
+ if result->'fans'->0->>'state' is distinct from 'sent' then raise exception 'Request missing'; end if;
+ perform set_config('request.jwt.claim.sub',viewer::text,true);
+ result:=public.fanmap_intros(team);
+ if result->'fans'->0->>'state' is distinct from 'received' then raise exception 'Inbox missing'; end if;
+ perform public.fanmap_intros(team,'accept',null,peer_b);
+ perform public.fanmap_intros(team,'invite',null,peer_b,outing);
+ perform set_config('request.jwt.claim.sub',attendees[2]::text,true);
+ result:=public.fanmap_intros(team);
+ if result->'fans'->0->>'invite' is distinct from outing::text then raise exception 'Invite missing'; end if;
+ perform public.fanmap_intros(team,'close',null,peer_a);
+ perform set_config('request.jwt.claim.sub',viewer::text,true);
+ if jsonb_array_length(public.fanmap_intros(team,'request',null,peer_b)->'fans')<>0 then raise exception 'Closed connection returned'; end if;
  result:=public.fanmap_local_invitations(team,outing);
  if result<>'[]' then raise exception 'Pending local invitation leaked'; end if;
  if public.fanmap_list_gatherings(team,outsider)<>'[]' then raise exception 'Pending directory event leaked'; end if;

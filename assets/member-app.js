@@ -110,7 +110,7 @@
     const requested=url.searchParams.get('team');
     teamKey=sharedPin?sharedPin.teamKey:own(teams,requested)?requested:state.teamKey;
     const requestedView=url.searchParams.get('view'); const aliases={map:'watch',parties:'watch',tailgates:'tailgate',more:'shop',fan:'shop'};
-    view=sharedPin?'tailgate':['home','watch','tailgate','shop','give','news','schedule','saved'].includes(requestedView)?requestedView:(own(aliases,requestedView)?aliases[requestedView]:'home');
+    view=sharedPin?'tailgate':['home','watch','tailgate','shop','give','news','schedule','fans','saved'].includes(requestedView)?requestedView:(own(aliases,requestedView)?aliases[requestedView]:'home');
     selectedVenue=url.searchParams.get('venue')||'';
     if(url.searchParams.has('legacyInvite'))toast('Ask the host for a new member-only meeting link.');
   }
@@ -516,16 +516,16 @@
   function render() {
     setTheme();
     document.querySelectorAll('[data-view]').forEach(b=>{const on=b.dataset.view===view;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
-    $('homeView').hidden=!['home','give','shop','news','schedule'].includes(view);
+    $('homeView').hidden=!['home','give','shop','news','schedule','fans'].includes(view);
     $('watchView').hidden=view!=='watch';$('tailgateView').hidden=view!=='tailgate';$('savedView').hidden=view!=='saved';
     for(const [id,section] of [['networkSection','home'],['myTeams','home'],['shopSection','shop'],['giveSection','give']]) $(id).hidden=view!=='home' && view!==section;
     const t=teams[teamKey];$('teamContext').textContent=t?t.category+' / '+t.league:'FIND YOUR FANHOOD';
-    $('pageTitle').textContent=view==='home'?(t?t.display+'. Your game day.':'Find your fanhood.'):view==='shop'?'Team gear and tickets.':view==='give'?'Support your team.':view==='schedule'?'Game schedule.':view==='news'?'News':view==='tailgate'?'Find your tailgate.':view==='saved'?'Keep your crew’s places close.':t?t.display+'. Anywhere.':'Your team. Your people.';
-    $('pageSubtitle').textContent=view==='home'?'Watch parties. Tailgates. Tickets. Team gear. Your people.':view==='shop'?'Shop gear or find a seat for game day.':view==='give'?'Giving and community links for your team.':view==='schedule'?'Find your game, venue and broadcast.':view==='news'?'The latest team story from each available outlet.':view==='tailgate'?'Your stadium. Your meeting point. One text to your crew.':view==='saved'?'Your watch-party places and tailgate pins, ready for game day.':'Find watch-party venues and fan clubs. Never watch alone.';
-    if(['home','give','shop','news','schedule'].includes(view)){renderHome();$('teamNews').hidden=!teamKey || !['home','news'].includes(view);$('gatherings').hidden=!teamKey || view!=='home';}
+    $('pageTitle').textContent=view==='home'?(t?t.display+'. Your game day.':'Find your fanhood.'):view==='fans'?'Fans near me':view==='shop'?'Team gear and tickets.':view==='give'?'Support your team.':view==='schedule'?'Game schedule.':view==='news'?'News':view==='tailgate'?'Find your tailgate.':view==='saved'?'Keep your crew’s places close.':t?t.display+'. Anywhere.':'Your team. Your people.';
+    $('pageSubtitle').textContent=view==='home'?'Watch parties. Tailgates. Tickets. Team gear. Your people.':view==='fans'?'Meet local fans of '+(t?.display||'your team')+' and make a game-day plan.':view==='shop'?'Shop gear or find a seat for game day.':view==='give'?'Giving and community links for your team.':view==='schedule'?'Find your game, venue and broadcast.':view==='news'?'The latest team story from each available outlet.':view==='tailgate'?'Your stadium. Your meeting point. One text to your crew.':view==='saved'?'Your watch-party places and tailgate pins, ready for game day.':'Find watch-party venues and fan clubs. Never watch alone.';
+    if(['home','give','shop','news','schedule','fans'].includes(view)){renderHome();$('teamNews').hidden=!teamKey || !['home','news'].includes(view);$('gatherings').hidden=!teamKey || view!=='home';}
     if(view==='watch'){renderNetwork('watchNetworkMap','watch');renderVenues();if(selectedVenue)showVenue(selectedVenue,false);else clearDetail();}
     if(view==='tailgate')renderTailgate();if(view==='saved')renderSaved();
-    root.showLocalNetwork(view==='home'?teamKey:'',t?.display);
+    root.showLocalNetwork(['home','fans'].includes(view)?teamKey:'',t?.display,view);
     root.showFanGatherings(teamKey,view,new URL(location.href).searchParams);
     window.showGameSchedule(teamKey,t,view);
     renderSponsor();
