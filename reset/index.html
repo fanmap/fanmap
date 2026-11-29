@@ -1,15 +1,15 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>Reset your password | Fan Map</title><style>body{background:#101114;color:#fff;font:17px/1.5 system-ui;margin:0}main{max-width:28rem;margin:9vh auto;padding:2rem}input,button{font:inherit;box-sizing:border-box;width:100%;padding:.8rem;margin:.4rem 0 1rem;border-radius:.4rem}button{background:#9d2235;color:white;border:0;cursor:pointer}a{color:white}</style></head><body><main><b>FAN MAP</b><h1>Set your password</h1><p id="status" role="status"></p><form hidden><label>New password<input name="password" type="password" autocomplete="new-password" minlength="12" required></label><small>Use at least 12 characters.</small><button>Save password</button></form><a href="/">Return to Fan Map</a></main><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>Reset your password | Fan Map</title><style>body{background:#101114;color:#fff;font:17px/1.5 system-ui;margin:0}main{max-width:28rem;margin:9vh auto;padding:2rem}input,button{font:inherit;box-sizing:border-box;width:100%;padding:.8rem;margin:.4rem 0 1rem;border-radius:.4rem}button{background:#9d2235;color:white;border:0;cursor:pointer}a{color:white}</style></head><body><main><b>FAN MAP</b><h1>Set your password</h1><p id="status" role="status"></p><form hidden><label>New password<input name="password" type="password" autocomplete="new-password" minlength="12" required></label><small>Use at least 12 characters.</small><button>Save password</button></form><a href="/?auth=reset" id="retry" hidden>Request a fresh Fan Map email</a> · <a href="/">Return to Fan Map</a></main><script>
 const params=new URLSearchParams(location.hash.slice(1));
 let token=params.get('type')==='recovery'?params.get('access_token'):null;
 history.replaceState(null,'',location.pathname);
 const form=document.querySelector('form'),statusText=document.querySelector('#status');
-form.hidden=!token;
-statusText.textContent=token?'Choose a password for your Fan Map account.':'Open the most recent reset link from your Fan Map email.';
+form.hidden=!token;document.querySelector('#retry').hidden=!!token;
+statusText.textContent=token?'Choose a password for your Fan Map account.':'Open your latest Fan Map reset email, or request a fresh link below.';
 form.onsubmit=async event=>{
  event.preventDefault();const button=form.querySelector('button');button.disabled=true;
  try{
  const response=await fetch('https://gmabefzpffdydqnpgwqe.supabase.co/auth/v1/user',{method:'PUT',credentials:'omit',referrerPolicy:'no-referrer',headers:{apikey:'sb_publishable_t8zr2OU-5Q93tIrby4iMXQ_0C5TpiGF',Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({password:form.elements.password.value})});
- if(!response.ok){statusText.textContent=response.status===401?'This link has expired. Request a new reset email.':'The password could not be saved. Try a different password or request a new link.';return;}
+ if(!response.ok){if([401,403].includes(response.status)){token=null;form.hidden=true;document.querySelector('#retry').hidden=false;}statusText.textContent=[401,403].includes(response.status)?'This link has expired. Request a new reset email.':'The password could not be saved. Try a different password or request a new link.';return;}
  token=null;form.reset();form.hidden=true;statusText.textContent='Your Fan Map password has been updated.';
  }catch{statusText.textContent='Connection failed. Try again.';}finally{button.disabled=false;}
 };

@@ -22,7 +22,7 @@ def guest(browser,name):
     assert page.evaluate("localStorage.getItem('fanmap.web.v1')")==None
     assert page.evaluate("JSON.parse(localStorage.getItem('fanmap.legacy.backup.v1')).pins[0].lat")==36
     assert not any('/assets/data/' in u or 'arcgisonline' in u or 'maps.google' in u or '/assets/web-app.js' in u for u in requests)
-    page.locator('.guest-actions [data-auth-mode="signup"]').click()
+    page.locator('.field-hero [data-auth-mode="signup"]').click()
     assert page.locator('#authDialog').is_visible() and page.locator('#authForm').is_visible()
     assert page.locator('#authEmail').is_visible()
     page.locator('[data-close-auth]').click();page.screenshot(path=str(OUT/(name+'-guest.png')),full_page=True)
@@ -35,6 +35,26 @@ def guest(browser,name):
     for width in [320,375,390,768,1024,1440]:
         page.set_viewport_size({'width':width,'height':900});assert not page.evaluate('document.documentElement.scrollWidth>window.innerWidth+2'),width
     assert errors==[],errors
+    page.goto(BASE+'/?recover=1',wait_until='networkidle')
+    assert page.locator('#authEmail').is_visible() and not page.locator('#authPassword').is_visible()
+    page.route('**/auth/v1/recover?*',lambda r:r.fulfill(json={}))
+    page.locator('#authEmail').fill('fan@example.com')
+    with page.expect_request('**/auth/v1/recover?*') as sent:
+        page.locator('#authSubmit').click()
+    from urllib.parse import parse_qs,urlsplit
+    assert parse_qs(urlsplit(sent.value.url).query)['redirect_to']==[BASE+'/reset/']
+    assert sent.value.post_data_json=={'email':'fan@example.com'}
+    page.goto(BASE+'/reset/')
+    assert not page.locator('form').is_visible() and page.locator('#retry').is_visible()
+    page.goto('about:blank')
+    page.goto(BASE+'/reset/#type=recovery&access_token=test-only')
+    assert '#' not in page.url
+    page.route('**/auth/v1/user',lambda r:r.fulfill(json={}))
+    page.locator('[name=password]').fill('a-test-password-only')
+    with page.expect_request('**/auth/v1/user') as update:
+        page.get_by_role('button',name='Save password').click()
+    assert update.value.headers['authorization']=='Bearer test-only'
+    page.wait_for_function("document.querySelector('#status').textContent.includes('updated')")
     ctx.close();print(name+': PASS guests, forged old profiles, missing backend, deep links, raw data URLs, and responsive layouts')
 
 def member(browser,name,denied=False):
@@ -59,7 +79,7 @@ def member(browser,name,denied=False):
         else:body={'id':'055dcf51-021b-4ff8-aa55-3bd9261208be'}
         route.fulfill(status=200,headers=headers,json=body)
     page.route('https://test-project.supabase.co/functions/v1/fanmap-access',api)
-    page.goto(BASE,wait_until='networkidle');page.locator('.guest-actions [data-auth-mode="signin"]').click()
+    page.goto(BASE,wait_until='networkidle');page.locator('.field-hero [data-auth-mode="signin"]').click()
     page.locator('#authEmail').fill('test@example.com');page.locator('#authPassword').fill('test-account-password');page.locator('#authSubmit').click()
     if denied:
         page.wait_for_function("document.getElementById('authStatus').textContent.includes('denied')")
@@ -83,7 +103,15 @@ def member(browser,name,denied=False):
         page.locator('#venueList [data-action="venue"]').first.click();assert 'Barcadia' in page.locator('#watchDetail').inner_text()
         page.locator('nav [data-view="tailgate"]').click();page.wait_for_selector('#tailgateMap.leaflet-container')
         page.locator('#newPin').click();page.locator('#pinName').fill('Test crew');page.locator('#pinNote').fill('Gate instructions');page.locator('#pinForm button[type="submit"]').click()
-        page.wait_for_selector('#pinList .pin-card');page.locator('#pinList [data-action="share-pin"]').click();page.wait_for_selector('#shareDialog[open]')
+        page.wait_for_selector('#pinList .pin-card')
+        import base64
+        tile=page.evaluate("() => {const c=document.createElement('canvas');const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,150,150);g.fillStyle='black';g.fillRect(150,0,150,150);return c.toDataURL().split(',')[1]}")
+        page.route('**/USGSImageryOnly/MapServer/export?*',lambda r:r.fulfill(content_type='image/png',body=base64.b64decode(tile)))
+        with page.expect_download() as saved:
+            page.locator('#pinList [data-action="offline-pin"]').click()
+        assert saved.value.suggested_filename=='Fan-Map-Test-crew.png'
+        assert Path(saved.value.path()).read_bytes()[:8]==bytes.fromhex('89504e470d0a1a0a')
+        page.locator('#pinList [data-action="share-pin"]').click();page.wait_for_selector('#shareDialog[open]')
         url=page.locator('#shareURL').input_value();assert '?share=' in url and '#pin=' not in url and 'Gate' not in url
         page.locator('[data-close="shareDialog"]').click();page.locator('[data-sign-out]').click();page.wait_for_selector('#publicHome:visible')
         assert not page.locator('#main').is_visible() and not page.evaluate('!!window.FANMAP_PRIVATE_DATA')

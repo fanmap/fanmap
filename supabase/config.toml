@@ -10,3 +10,11 @@ additional_redirect_urls = ["https://fanmap.com/reset/"]
 
 [functions.team-news]
 verify_jwt = false
+
+[auth.email.template.confirmation]
+subject = "Confirm your Fan Map account"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your Fan Map password"
+content_path = "./supabase/templates/recovery.html"

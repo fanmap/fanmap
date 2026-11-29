@@ -26,21 +26,19 @@
     if(!previous || localStorage.getItem(backup)===previous)localStorage.removeItem('fanmap.web.v1');
   } catch { /* If backup storage fails, keep the original; it cannot authorize access. */ }
   const initialURL = new URL(location.href);
+  const callback = new URLSearchParams(initialURL.hash.slice(1));
+  if (callback.get('type') === 'recovery' && callback.has('access_token')) {
+    location.replace('/reset/' + initialURL.hash);
+    return;
+  }
+  const confirmedSignup = callback.get('type') === 'signup' && callback.has('access_token');
+  if (confirmedSignup) history.replaceState({}, '', initialURL.pathname + initialURL.search);
   if (initialURL.hash.startsWith('#pin=')) {
     initialURL.hash = '';
     initialURL.searchParams.set('legacyInvite', '1');
     history.replaceState({}, '', initialURL);
   }
   function status(message) { $('authStatus').textContent = message; }
-  function safeReturnURL() {
-    const u = new URL('/', location.origin);
-    const here = new URL(location.href);
-    for (const key of ['team','view','venue','share','event']) {
-      const value = here.searchParams.get(key);
-      if (value && /^[a-zA-Z0-9_-]{1,120}$/.test(value)) u.searchParams.set(key,value);
-    }
-    return u.href;
-  }
   function setMode(next) {
     mode = ['signup','signin','reset','password'].includes(next) ? next : 'signup';
     $('authTitle').textContent = {signup:'Find your fanhood.',signin:'Welcome back.',reset:'Reset your password.',password:'Set your new password.'}[mode];
@@ -103,6 +101,8 @@
     if (active || opening || !client || mode === 'password') return;
     opening=true; const mine=++generation;
     try {
+      const {data:{session}}=await client.auth.getSession();
+      if (!session) return;
       const {data,error}=await client.auth.getUser();
       if (error || !data.user || data.user.is_anonymous) return;
       user=data.user;
@@ -121,7 +121,7 @@
       if ($('authDialog').open) $('authDialog').close();
       await script('/assets/vendor/leaflet.js?v=accounts1');
       if (!active || mine !== generation) return;
-      await script('/assets/member-app.js?v=member2');
+      await script('/assets/member-app.js?v=member3');
     } catch (error) {
       closeMembers(); openAuth('signin'); status(error.message || 'Sign-in is unavailable. Please try again.');
     } finally { opening=false; }
@@ -173,16 +173,25 @@
       if(mode==='signup') {
         const display_name=$('authName').value.trim();
         if(display_name.length<2)throw new Error('Enter a display name of at least two characters.');
-        const {error}=await client.auth.signUp({email,password,options:{data:{display_name},emailRedirectTo:safeReturnURL()}});
-        if(error)throw error;
+        const response=await fetch(cfg.url+'/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+'/'), {
+          method:'POST', headers:{apikey:cfg.publishableKey,'Content-Type':'application/json'},
+          body:JSON.stringify({email,password,data:{display_name}})
+        });
+        if (!response.ok) {
+          const detail=await response.json().catch(()=>({}));
+          throw new Error(detail.msg || 'Fan Map could not create your account. Please try again.');
+        }
         $('authPassword').value='';
         status('Check your email to confirm your account, then sign in. If you already have an account, use Sign in.');
       } else if(mode==='signin') {
         const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
         $('authPassword').value='';await enter();
       } else if(mode==='reset') {
-        const redirect=new URL(safeReturnURL());redirect.searchParams.set('recover','1');
-        const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:redirect.href});if(error)throw error;
+        const redirect=new URL('/reset/',location.origin);
+        const response=await fetch(cfg.url+'/auth/v1/recover?redirect_to='+encodeURIComponent(redirect.href), {
+          method:'POST',headers:{apikey:cfg.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({email})
+        });
+        if (!response.ok) throw new Error(response.status===429?'Please wait before requesting another Fan Map email.':'Fan Map could not send the reset email. Please try again.');
         status('If an account exists for that email, a password-reset link has been sent.');
       } else {
         const {error}=await client.auth.updateUser({password});if(error)throw error;
@@ -211,7 +220,11 @@
         if(['SIGNED_IN','INITIAL_SESSION'].includes(event))setTimeout(enter,0);
       });
       if($('authDialog').open)openAuth(mode);
-      if(new URL(location.href).searchParams.get('recover')==='1')openAuth('password');
+      if(initialURL.searchParams.get('auth')==='reset')openAuth('reset');
+      else if(confirmedSignup) { openAuth('signin'); status('Your Fan Map email is confirmed. Sign in to continue.'); }
+      else if(initialURL.searchParams.get('recover')==='1' && !initialURL.searchParams.has('code')) {
+        openAuth('reset');status('Enter your email to get a fresh Fan Map reset link.');
+      }
       else await enter();
       setInterval(async()=>{
         if(!active)return;

@@ -55,7 +55,7 @@
   }
   const namedVenue = v => !!v.venue && !/^(venue announced per game|tbd|to be announced|venue pending)$/i.test(v.venue.trim());
   const addressQuery = v => [namedVenue(v)?v.venue:v.name,v.addr,v.city].filter(Boolean).join(', ');
-  const directions = v => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(addressQuery(v));
+  const directions = v => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(addressQuery(v));
   const core = {parseBaseTeams,buildTeams,validCoordinates,stadiumFor,cleanPin,listingStatus,namedVenue,safeURL,esc,normal};
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (!root.document) return;
@@ -230,7 +230,7 @@
   }
   function pinCard(p,shared=false) {
     const attrs=' data-pin="'+esc(p.id)+'"'; const old=p.date&&p.date<day();
-    return '<article class="pin-card"><p class="card-city">'+esc(teams[p.teamKey].display)+'</p><h3>'+esc(p.name)+'</h3><p>'+esc(p.note||'Your crew’s meeting point.')+'</p><p class="coordinates-text">'+p.lat.toFixed(6)+', '+p.lng.toFixed(6)+(p.date?' · '+esc(p.date):'')+'</p>'+(old?'<span class="tag old">Past date · confirm a new plan</span>':'')+'<p class="quiet" style="margin-top:12px">'+(shared?'Shared link · not saved to your account':'Saved to your account · not publicly posted')+'</p><div class="actions"><button class="button secondary small" data-action="view-pin"'+attrs+'>View pin</button><button class="button secondary small" data-action="share-pin"'+attrs+'>Share</button><a class="button secondary small" href="https://www.google.com/maps/dir/?api=1&amp;destination='+encodeURIComponent(p.lat+','+p.lng)+'" target="_blank" rel="noopener noreferrer">Directions ↗</a><button class="button secondary small" data-action="'+(shared?'import-pin':'delete-pin')+'"'+attrs+'>'+(shared?'Save to account':'Delete')+'</button></div></article>';
+    return '<article class="pin-card"><p class="card-city">'+esc(teams[p.teamKey].display)+'</p><h3>'+esc(p.name)+'</h3><p>'+esc(p.note||'Your crew’s meeting point.')+'</p><p class="coordinates-text">'+p.lat.toFixed(6)+', '+p.lng.toFixed(6)+(p.date?' · '+esc(p.date):'')+'</p>'+(old?'<span class="tag old">Past date · confirm a new plan</span>':'')+'<p class="quiet" style="margin-top:12px">'+(shared?'Shared link · not saved to your account':'Saved to your account · not publicly posted')+'</p><div class="actions"><button class="button secondary small" data-action="view-pin"'+attrs+'>View pin</button><button class="button secondary small" data-action="share-pin"'+attrs+'>Share</button><a class="button secondary small" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination='+encodeURIComponent(p.lat+','+p.lng)+'" target="_blank" rel="noopener noreferrer">Walking directions</a><button class="button secondary small" data-action="offline-pin"'+attrs+'>Save offline pin map</button><button class="button secondary small" data-action="'+(shared?'import-pin':'delete-pin')+'"'+attrs+'>'+(shared?'Save to account':'Delete')+'</button></div></article>';
   }
   function renderPins() {
     const pins=state.pins.filter(p=>p.teamKey===teamKey);
@@ -300,15 +300,79 @@
     const s=currentStadium();const center=validCoordinates([lat,lng])?[lat,lng]:map?[map.getCenter().lat,map.getCenter().lng]:s?s.start:null;
     $('pinForm').reset();$('pinLat').value=center?center[0].toFixed(6):'';$('pinLng').value=center?center[1].toFixed(6):'';$('pinError').textContent='';$('pinDialog').showModal();
   }
+  async function downloadPinMap(pin, button) {
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Preparing map…';
+    try {
+      const radians = pin.lat * Math.PI / 180;
+      const radius = 6378137;
+      const x = radius * pin.lng * Math.PI / 180;
+      const y = radius * Math.log(Math.tan(Math.PI / 4 + radians / 2));
+      const half = 450 / Math.cos(radians);
+      const params = new URLSearchParams({
+        bbox: [x-half, y-half, x+half, y+half].join(','), bboxSR: '3857',
+        imageSR: '3857', size: '900,900', format: 'jpg', f: 'image'
+      });
+      const response = await fetch('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?' + params);
+      if (!response.ok) throw new Error();
+      const photo = await createImageBitmap(await response.blob());
+      const canvas = document.createElement('canvas');
+      canvas.width = 900;
+      canvas.height = 900;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(photo, 0, 0, 900, 900);
+      photo.close();
+      const pixels = ctx.getImageData(0, 0, 900, 900).data;
+      let low = 255, high = 0;
+      for (let i = 0; i < pixels.length; i += 4 * 97) {
+        low = Math.min(low, pixels[i]); high = Math.max(high, pixels[i]);
+      }
+      if (high - low < 10) throw new Error();
+
+      const notes = [];
+      ctx.font = '22px sans-serif';
+      for (const word of (pin.note || '').split(/\s+/)) {
+        const last = notes.length - 1;
+        if (last >= 0 && ctx.measureText(notes[last] + ' ' + word).width <= 845) notes[last] += ' ' + word;
+        else notes.push(word);
+      }
+      const sheet = document.createElement('canvas');
+      sheet.width = 900; sheet.height = 1050 + notes.length * 30;
+      const pen = sheet.getContext('2d');
+      pen.fillStyle = '#121417'; pen.fillRect(0, 0, sheet.width, sheet.height);
+      pen.drawImage(canvas, 0, 0);
+      pen.fillStyle = '#a61935'; pen.strokeStyle = 'white'; pen.lineWidth = 4;
+      pen.beginPath(); pen.moveTo(450,450); pen.lineTo(435,424);
+      pen.arc(450,422,15,Math.PI,2*Math.PI); pen.closePath(); pen.fill(); pen.stroke();
+      pen.fillStyle = '#121417'; pen.fillRect(824,14,62,42);
+      pen.fillStyle = 'white'; pen.font = '24px sans-serif'; pen.fillText('↑ N',833,44);
+      pen.font = 'bold 32px sans-serif'; pen.fillText(pin.name,24,945,850);
+      pen.font = '22px sans-serif'; pen.fillText(pin.lat.toFixed(6) + ', ' + pin.lng.toFixed(6),24,981);
+      notes.forEach((line,i) => pen.fillText(line,24,1014+i*30,850));
+      pen.font = '18px sans-serif'; pen.fillText('Fan Map  ·  Imagery courtesy of USGS The National Map',24,sheet.height-17);
+      const blob = await new Promise(resolve => sheet.toBlob(resolve,'image/png'));
+      if (!blob) throw new Error();
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob); link.download = 'Fan-Map-' + (pin.name.replace(/[^a-z0-9]+/gi,'-') || 'tailgate') + '.png';
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      toast('Open the downloaded image for your tailgate pin and meetup notes.');
+    } catch {
+      toast('Map unavailable. Connect to the internet and try a pin in a U.S. imagery coverage area.');
+    } finally {
+      button.disabled = false; button.textContent = label;
+    }
+  }
   function getPin(id){return state.pins.find(p=>p.id===id)||(sharedPin&&sharedPin.id===id?sharedPin:null);}
-  function showShare(title,url,description) {
+  function showShare(title,url,description,route='') {
     shareData={title,text:description,url}; $('shareDescription').textContent=description;$('shareURL').value=url;$('shareStatus').textContent='';
-    $('smsLink').href='sms:' + (/iPad|iPhone|iPod/.test(navigator.userAgent)?'&':'?') + 'body=' + encodeURIComponent(description+'\n'+url);
+    $('smsLink').href='sms:' + (/iPad|iPhone|iPod/.test(navigator.userAgent)?'&':'?') + 'body=' + encodeURIComponent([description,route,url].filter(Boolean).join('\n'));
     $('nativeShare').hidden=!navigator.share; $('shareDialog').showModal();
   }
-  function shareVenue(key,id) {const v=findVenue(key,id);if(!v)return;const title=namedVenue(v)?v.venue:v.name;showShare(title,makeURL('watch',key,id).href,'Watch '+teams[key].display+' with us at '+title+(v.city?' — '+v.city:'')+'. Confirm plans with the host.');}
+  function shareVenue(key,id) {const v=findVenue(key,id);if(!v)return;const title=namedVenue(v)?v.venue:v.name;showShare(title,makeURL('watch',key,id).href,'Watch '+teams[key].display+' with us at '+title+(v.city?' — '+v.city:'')+'. Confirm plans with the host.',v.addr?'Driving directions: '+directions(v):'');}
   async function sharePin(p) {
-    try { const url=await root.FANMAP_ACCESS.createShare(p);showShare(p.name,url,'Meet the '+teams[p.teamKey].display+' crew at '+p.name+'. Sign in to Fan Map to see the meeting point.'); }
+    try { const url=await root.FANMAP_ACCESS.createShare(p);showShare(p.name,url,'Meet the '+teams[p.teamKey].display+' crew at '+p.name+'. Sign in to Fan Map to save the offline pin map.','Walking directions: https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+encodeURIComponent(p.lat+','+p.lng)); }
     catch(error) { toast(error.message || 'The meeting link could not be created.'); }
   }
   function externalCard(label,title,description,url,action,sponsored=false) {
@@ -385,7 +449,7 @@
   }
   function info(privacy) {
     $('infoTitle').textContent=privacy?'Your information. Your control.':'A better game-day plan.';
-    $('infoContent').innerHTML=privacy?'<h3>Your member account</h3><p>Your team choices, starred locations, and meeting points are saved to your account. Only signed-in members can load the directory and use Fan Map tools.</p><h3>Sharing is your choice</h3><p>New meeting-point links contain an opaque reference, not coordinates. Anyone who receives or forwards a link must sign in with a verified Fan Map account to view the details. Existing links are snapshots: deleting your saved copy does not revoke a link already shared.</p><h3>Maps and your location</h3><p>Your device location is requested only after you press “Use my location.” Map providers receive ordinary requests for the areas you view. Venue maps use Google Maps; tailgate maps use Esri imagery and optional OpenStreetMap tiles. Location is saved to your account only when you save a meeting point. Sharing creates a member-only invitation record.</p><h3>Account required</h3><p>Account registration and email confirmation are required for locations and tools. Public posts and payments are not enabled. A source link or directions button opens an external provider.</p>':'<h3>One team. Your whole game day.</h3><p>Home brings together watch-party discovery, stadium tailgates, merchandise, tickets, sports coverage, and available team-support links.</p><h3>Watch parties</h3><p>Choose your team, search a city, and find its venues or fan clubs. Open a place for its listed address, directions, source, and a link to text your crew.</p><h3>Tailgates</h3><p>A separate satellite map starts at your team’s mapped home stadium or arena. Tap the map to save a meeting point. Add a landmark and share the exact pin.</p><h3>Directory status</h3><p>“Source checked” means a source was reviewed—not that tonight’s event is guaranteed. “Listed” records still need confirmation. “Needs update” can include an older event or listing. Always check the host’s current plans.</p><h3>Your saved places</h3><p>Stars and meeting points save to your account. Shared links require the recipient to sign in. A public fan board and payments are not connected in this release.</p>';
+    $('infoContent').innerHTML=privacy?'<h3>Your member account</h3><p>Your team choices, starred locations, and meeting points are saved to your account. Only signed-in members can load the directory and use Fan Map tools.</p><h3>Sharing is your choice</h3><p>Text invitations include walking directions with the pin coordinates. The separate Fan Map link opens the member invitation. Anyone who receives or forwards a link must sign in with a verified Fan Map account to view the details. Existing links are snapshots: deleting your saved copy does not revoke a link already shared.</p><h3>Maps and your location</h3><p>Your device location is requested only after you press “Use my location.” Map providers receive ordinary requests for the areas you view. Venue maps use Google Maps; tailgate maps use Esri imagery and optional OpenStreetMap tiles. Downloading a pin map requests aerial imagery from USGS. Location is saved to your account only when you save a meeting point. Sharing creates a member-only invitation record.</p><h3>Account required</h3><p>Account registration and email confirmation are required for locations and tools. Public posts and payments are not enabled. A source link or directions button opens an external provider.</p>':'<h3>One team. Your whole game day.</h3><p>Home brings together watch-party discovery, stadium tailgates, merchandise, tickets, sports coverage, and available team-support links.</p><h3>Watch parties</h3><p>Choose your team, search a city, and find its venues or fan clubs. Open a place for its listed address, directions, source, and a link to text your crew.</p><h3>Tailgates</h3><p>A separate satellite map starts at your team’s mapped home stadium or arena. Tap the map to save a meeting point. Add a landmark, text walking directions, and download a pin map while connected for use without Wi-Fi.</p><h3>Directory status</h3><p>“Source checked” means a source was reviewed—not that tonight’s event is guaranteed. “Listed” records still need confirmation. “Needs update” can include an older event or listing. Always check the host’s current plans.</p><h3>Your saved places</h3><p>Stars and meeting points save to your account. Shared links require the recipient to sign in. A public fan board and payments are not connected in this release.</p>';
     $('infoDialog').showModal();
   }
   function bind() {
@@ -427,6 +491,7 @@
       if(action==='venue'){if(!findVenue(key,id))return;teamKey=key;view='watch';state.teamKey=key;persist();selectedVenue=id;render();navigate();showVenue(id);}
       const p=b.dataset.pin?getPin(b.dataset.pin):null;
       if(action==='share-pin'&&p)sharePin(p);
+      if(action==='offline-pin'&&p)downloadPinMap(p,b);
       if(action==='view-pin'&&p){teamKey=p.teamKey;view='tailgate';state.teamKey=teamKey;persist();render();navigate();if(map)map.setView([p.lat,p.lng],18);}
       if(action==='import-pin'&&p){if(state.pins.length>=100){toast('Delete a meeting point before saving another.');return;}if(!state.pins.some(x=>x.id===p.id))state.pins.push({...p});const ok=persist();renderPins();renderSaved();toast(ok?'Saving the meeting point to your account…':'Saved for this session only.');}
       if(action==='delete-pin'&&p&&confirm('Delete “'+p.name+'” from your account? Links already shared will still work.')){state.pins=state.pins.filter(x=>x.id!==p.id);persist();renderPins();renderSaved();if(view==='tailgate')renderTailgate();}
