@@ -18,13 +18,13 @@
 <link rel="stylesheet" href="/assets/web-app.css?v=web2">
 <link rel="stylesheet" href="/assets/web-launch.css?v=web2">
 <meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="/assets/access.css?v=mobile-flow1">
+<link rel="stylesheet" href="/assets/access.css?v=watch-network1">
 <script defer src="/assets/sponsors.js"></script>
 <script defer src="/assets/access-config.js?v=authfix2"></script>
-<script defer src="/assets/access.js?v=arena1"></script>
-<script defer src="/assets/nearby.js"></script>
-<script defer src="/assets/schedule-data.js?v=arena1"></script>
-<script defer src="/assets/schedule-view.js?v=arena1"></script>
+<script defer src="/assets/access.js?v=watch-network1"></script>
+<script defer src="/assets/nearby.js?v=watch-map-1"></script>
+<script defer src="/assets/schedule-data.js?v=championship1"></script>
+<script defer src="/assets/schedule-view.js?v=championship1"></script>
 <script defer src="/assets/local-network.js?v=intros1"></script>
 <script defer src="/assets/arena-planner.js"></script>
 <script defer src="/assets/gatherings.js?v=arena1"></script>
@@ -103,7 +103,9 @@
     <p class="quiet">Choose a city to be counted for this team. GPS is optional and rounded before lookup. Only your chosen city is saved. <a href="https://www.geonames.org/" target="_blank" rel="noopener">City data by GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p></form>
     <p id="localNotice" role="status"></p><div id="localInvites"></div></section>
     <section id="networkSection"><div class="section-heading"><h2>Your fan network</h2><div class="actions"><button class="button secondary" data-network="watch" aria-pressed="true">Watch parties</button><button class="button secondary" data-network="tailgate" aria-pressed="false">Tailgates</button></div></div>
-    <div id="networkMap" role="region" aria-label="Navigable team network map"></div><p class="quiet" id="networkCaption"></p>
+    <div id="networkMap" role="region" aria-label="Navigable team network map" aria-describedby="networkCaption"></div>
+    <div class="map-views" data-map="networkMap" hidden><button type="button" class="text-button" data-extent="us">U.S. overview</button><button type="button" class="text-button" data-extent="places">Fit mapped places</button><span class="quiet" data-tile-notice role="status" hidden>Some street detail is unavailable.</span></div>
+    <p class="quiet map-caption" id="networkCaption"></p>
     <aside id="pageSponsor" aria-label="Fan Map community partner" hidden></aside>
     <div id="homePlaces" class="saved-grid"></div><button class="text-button" id="networkMore" data-view="watch">All watch-party places →</button></section>
     <div id="homeScheduleSlot"><section id="scheduleSection" hidden><div class="section-heading"><h2>Schedule &amp; TV</h2><button id="reloadFixtures" class="text-button">Refresh schedule</button></div>
@@ -122,7 +124,9 @@
     </div>
     <div class="actions"><button type="button" class="button secondary" id="nearbyToggle">Use my location</button><label id="nearbyRange" hidden>Search radius <select id="nearbyRadius"><option value="5">5 miles</option><option value="10">10 miles</option><option value="25" selected>25 miles</option><option value="50">50 miles</option></select></label></div>
     <p class="quiet" id="nearbyStatus" role="status"></p>
-    <div id="watchNetworkMap" role="region" aria-label="Watch-party locations map"></div>
+    <div id="watchNetworkMap" role="region" aria-label="Watch-party locations map" aria-describedby="watchNetworkCaption"></div>
+    <div class="map-views" data-map="watchNetworkMap" hidden><button type="button" class="text-button" data-extent="us">U.S. overview</button><button type="button" class="text-button" data-extent="places">Fit mapped places</button><span class="quiet" data-tile-notice role="status" hidden>Some street detail is unavailable.</span></div>
+    <p class="quiet map-caption" id="watchNetworkCaption"></p>
     <div class="workspace">
       <div class="results-panel"><div class="results-heading"><h2 id="resultCount">Watch-party venues</h2><span class="quiet">Confirm plans with the host</span></div><div id="venueList"></div><button id="showMore" class="button secondary wide" hidden>Show more locations</button></div>
       <aside class="map-panel" id="watchDetail" aria-label="Selected watch-party location">

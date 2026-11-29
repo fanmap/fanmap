@@ -2,7 +2,7 @@
   const $=id=>document.getElementById(id), api=window.FanSchedules;
   let catalogPromise,team,key='',sport='',season='',generation=0,rows=[],venueList=[];
   function catalog(){
-    if(!catalogPromise)catalogPromise=fetch('/assets/schedule-teams.json').then(r=>{if(!r.ok)throw Error();return r.json();}).catch(e=>{catalogPromise=null;throw e;});
+    if(!catalogPromise)catalogPromise=fetch('/assets/schedule-teams.json?v=championship1').then(r=>{if(!r.ok)throw Error();return r.json();}).catch(e=>{catalogPromise=null;throw e;});
     return catalogPromise;
   }
   function el(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}

@@ -1,6 +1,7 @@
 import LocalFans from './LocalFans';
 import Schedule from './Schedule';
-import React, {useEffect, useState} from 'react';
+import WatchPartyMap from './WatchPartyMap';
+import React, {useEffect, useMemo, useState} from 'react';
 import {ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, Share, StyleSheet, Text, TextInput, View} from 'react-native';
 import * as Location from 'expo-location';
 import {within} from '../assets/nearby';
@@ -114,8 +115,9 @@ export default function App() {
     catch(e){setMessage(e.message);}finally{setSaving(false);}
   }
   const query = search.toLowerCase().trim();
-  const rows = selected ? within(selected.chapters,point,radius).filter(v => [v.venue,v.name,v.addr,v.city].join(' ').toLowerCase().includes(query)) :
-    Object.values(teams).filter(t => [t.display,t.league,t.category].join(' ').toLowerCase().includes(query));
+  const places = useMemo(() => selected ? within(selected.chapters,point,radius).filter(v => [v.venue,v.name,v.addr,v.city].join(' ').toLowerCase().includes(query)) : [], [selected,point,radius,query]);
+  const rows = selected ? places :
+    Object.values(teams).filter(t => [t.display,t.league,t.category,...(t.searchAliases||[])].join(' ').toLowerCase().includes(query));
   async function locate() {
     if(point){setPoint(null);return;}
     try{
@@ -138,10 +140,11 @@ export default function App() {
       <><Text style={styles.title}>{selected?.display || 'Find your team'}</Text>
       <Text style={styles.detail}>{selected?'Watch-party places and fan clubs. Confirm game-day details with the host.':'Search the member directory by team, sport, or league.'}</Text>
       {selected && (data.state?.myTeams?.[selected.category]===team ? <Button disabled={saving} title={"Remove "+selected.display} onPress={removeTeam}/> : <Button disabled={saving} title={data.state?.myTeams?.[selected.category]?"Replace "+teams[data.state.myTeams[selected.category]].display+" with "+selected.display:"Follow "+selected.display} onPress={followTeam}/>)}
-      {selected && <Button title="Browse other teams" onPress={()=>{setTeam('');setSearch('');}}/>}
+      {selected && <Button title="Browse other teams" onPress={()=>{setTeam('');setSearch('');setPoint(null);}}/>}
       {selected && <Button title={point?'Show all locations':'Use my location'} onPress={locate}/>}
       {selected && point && <View><Text style={styles.detail}>Approximate directory locations within {radius} miles</Text><View style={{flexDirection:'row',justifyContent:'space-between'}}>{[5,10,25,50].map(m=><Button key={m} title={m+' mi'} onPress={()=>setRadius(m)}/>)}</View></View>}
       <Field label={selected?'Search city or venue':'Search teams'} value={search} onChangeText={setSearch}/>
+      {selected && <WatchPartyMap key={team} team={selected} places={places} filtered={!!(point || query)}/>}
       <FlatList data={rows} ListHeaderComponent={selected && !search ? <View>
       <LocalFans key={team+String(Object.values(data.state?.myTeams||{}).includes(team))} team={team} name={selected.display} styles={styles}/>
       <Schedule key={team} teamKey={team} team={selected} styles={styles}/>

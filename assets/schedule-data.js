@@ -1,6 +1,7 @@
 (function(root){
   'use strict';
   const leagueSites={
+    'EFL Championship':'https://www.efl.com/competitions/efl-championship/',
     BBL:'https://www.cricket.com.au/matches/',CPL:'https://www.cplt20.com/',IPL:'https://www.iplt20.com/matches/fixtures',
     PSL:'https://psl-t20.com/','Major League Cricket':'https://www.majorleaguecricket.com/',
     'Japan Rugby League One':'https://league-one.jp/en/schedule/','Major League Rugby':'https://www.majorleague.rugby/',

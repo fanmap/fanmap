@@ -36,7 +36,8 @@
     for (const t of Object.values(teams)) t.chapters.forEach((v,i) => { if (!v.id) v.id = t.key + '-directory-' + i; });
     return teams;
   }
-  const validCoordinates = p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === 'number' && Number.isFinite(v)) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180;
+  const {validCoordinates,namedVenue,watchMarkers,collegeWatchBounds}=root.FanMapNearby ||
+    (typeof module !== 'undefined' && module.exports ? require('./nearby.js') : {});
   function stadiumFor(registry,key,today=day()) {
     if (!own(registry,key)) return null;
     let s = registry[key];
@@ -53,10 +54,9 @@
     if (v.sourceVerification || v.listingStatus === 'source-checked') return {label:'Source checked · confirm plans',kind:'checked'};
     return {label:'Listed · confirm plans',kind:'listed'};
   }
-  const namedVenue = v => !!v.venue && !/^(venue announced per game|tbd|to be announced|venue pending)$/i.test(v.venue.trim());
   const addressQuery = v => [namedVenue(v)?v.venue:v.name,v.addr,v.city].filter(Boolean).join(', ');
   const directions = v => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(addressQuery(v));
-  const core = {parseBaseTeams,buildTeams,validCoordinates,stadiumFor,cleanPin,listingStatus,namedVenue,safeURL,esc,normal};
+  const core = {parseBaseTeams,buildTeams,validCoordinates,stadiumFor,cleanPin,listingStatus,namedVenue,watchMarkers,collegeWatchBounds,safeURL,esc,normal};
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (!root.document) return;
   if (!root.FANMAP_ACCESS?.isAllowed() || !root.FANMAP_PRIVATE_DATA) return;
@@ -116,8 +116,10 @@
   }
   function selectTeam(key) {
     if(!own(teams,key))return;
-    teamKey=key; selectedVenue=''; sharedPin=null; pageLimit=40; view='home';
-    $('venueSearch').value=''; if($('teamDialog').open)$('teamDialog').close(); navigate(); render();
+    teamKey=key; selectedVenue=''; sharedPin=null; pageLimit=40; networkKind='watch'; view='home';
+    $('venueSearch').value=''; $('venueFilter').value='all';
+    nearbyPoint=null; $('nearbyToggle').textContent='Use my location'; $('nearbyRange').hidden=true; $('nearbyStatus').textContent='';
+    if($('teamDialog').open)$('teamDialog').close(); navigate(); render();
   }
   let changingTeams=false;
   async function changeFollow(remove){
@@ -145,7 +147,7 @@
   }
   function renderTeams() {
     const q=normal($('teamSearch').value),cat=$('categoryFilter').value;
-    const rows=Object.values(teams).filter(t=>(!cat||t.category===cat)&&(!q||normal(t.display+' '+t.category+' '+t.league).includes(q))).sort((a,b)=>a.display.localeCompare(b.display));
+    const rows=Object.values(teams).filter(t=>(!cat||t.category===cat)&&(!q||normal([t.display,t.category,t.league,...(t.searchAliases||[])].join(' ')).includes(q))).sort((a,b)=>a.display.localeCompare(b.display));
     $('teamResults').innerHTML=rows.map(t=>'<button class="team-option" data-team="'+esc(t.key)+'" aria-pressed="'+(t.key===teamKey)+'">'+badge(t.key)+'<span><strong>'+esc(t.display)+'</strong><small>'+esc(t.category+' · '+t.league)+'</small></span></button>').join('')||'<div class="empty">No matching team. Try a different name or category.</div>';
     $('teamCount').textContent=rows.length+' teams';
   }
@@ -183,10 +185,11 @@
     navigator.geolocation.getCurrentPosition(position=>{ $('nearbyToggle').disabled=false;updateNearby(position.coords); },failure,{enableHighAccuracy:false,timeout:12000,maximumAge:0});
   }
   function renderVenues() {
-    if(!teamKey){$('resultCount').textContent='Start with your team';$('venueList').innerHTML='<div class="empty"><h3>Your people are out there.</h3><p>Choose your team to explore watch-party venues and fan clubs.</p><button class="button" data-action="choose-team">Choose your team</button></div>';$('showMore').hidden=true;return;}
+    if(!teamKey){if(view==='watch')renderNetwork('watchNetworkMap','watch');$('resultCount').textContent='Start with your team';$('venueList').innerHTML='<div class="empty"><h3>Your people are out there.</h3><p>Choose your team to explore watch-party venues and fan clubs.</p><button class="button" data-action="choose-team">Choose your team</button></div>';$('showMore').hidden=true;return;}
     const q=normal($('venueSearch').value),f=$('venueFilter').value;
-    let rows=teams[teamKey].chapters.filter(v=>(!q||normal([v.city,v.venue,v.name,v.addr].join(' ')).includes(q))&&(f!=='named'||namedVenue(v))&&(f!=='checked'||listingStatus(v).kind==='checked')&&(f!=='saved'||isSaved(teamKey,v.id)));
+    let rows=teams[teamKey].chapters.filter(v=>(!q||normal([v.city,v.mapArea?.label,v.venue,v.name,v.addr].join(' ')).includes(q))&&(f!=='named'||namedVenue(v))&&(f!=='checked'||listingStatus(v).kind==='checked')&&(f!=='saved'||isSaved(teamKey,v.id)));
     rows=root.FanMapNearby.within(rows,nearbyPoint,Number($('nearbyRadius').value));
+    if(view==='watch')renderNetwork('watchNetworkMap','watch',rows,!!(q||f!=='all'||nearbyPoint));
     $('resultCount').textContent=rows.length+' '+(rows.length===1?'location':'locations');
     $('venueList').innerHTML=rows.slice(0,pageLimit).map(v=>card(v)).join('')||'<div class="empty"><h3>'+(q || nearbyPoint?'No matches in this search.':'More fan locations are on the way.')+'</h3><p>'+(q || nearbyPoint?'Try a larger radius, search by city, or clear the filters.':'Check the team or supporter directory for current meetups while we expand this team’s coverage.')+'</p>'+officialLink()+'</div>';
     $('showMore').hidden=rows.length<=pageLimit;
@@ -437,38 +440,119 @@
   }
   let networkKind='watch';
   const networkMaps=new Map();
-  function renderNetwork(id,kind) {
-    const home=id==='networkMap',t=teams[teamKey];
-    const places=t?.chapters||[], pins=state.pins.filter(p=>p.teamKey===teamKey), stadium=currentStadium();
-    const rows=kind==='watch'?places.filter(v=>validCoordinates([v.lat,v.lng])).map(v=>({coords:[v.lat,v.lng],name:v.venue||v.name,action:'venue',id:v.id})):
-      [...(stadium?[{coords:stadium.start,name:stadium.name}]:[]),...pins.map(p=>({coords:[p.lat,p.lng],name:p.name,action:'view-pin',id:p.id}))];
+  let stateBoundaries;
+  async function showStateBoundaries(entry,enabled){
+    entry.useBoundaries=enabled;
+    if(!enabled){
+      if(entry.boundaries)entry.m.removeLayer(entry.boundaries);
+      return;
+    }
+    if(!entry.boundaries){
+      if(!stateBoundaries)stateBoundaries=fetch('/assets/us-states.json').then(response=>{
+        if(!response.ok)throw new Error('State outlines unavailable');
+        return response.json();
+      }).catch(error=>{stateBoundaries=null;throw error;});
+      let data;
+      try {data=await stateBoundaries;} catch {return;}
+      if(!entry.useBoundaries)return;
+      if(!entry.boundaries){
+        const pane=entry.m.createPane('stateOutlines');
+        pane.style.zIndex='190'; // Below street tiles, above the map background.
+        pane.style.pointerEvents='none';
+        entry.boundaries=library().geoJSON(data,{pane:'stateOutlines',interactive:false,
+          style:{color:'#637465',weight:1,fillColor:'#cdd6c8',fillOpacity:1},
+          attribution:'State outlines: <a href="https://www.naturalearthdata.com/">Natural Earth</a>'});
+      }
+    }
+    entry.boundaries.addTo(entry.m);
+  }
+  function fitNetwork(entry, extent) {
+    const {m, rows, kind}=entry, L=library();
+    const bounds=extent==='us' ? collegeWatchBounds(rows) : rows.map(row=>row.coords);
+    if(bounds.length){
+      m.fitBounds(L.latLngBounds(bounds),{padding:[20,20],maxZoom:kind==='tailgate'?17:13,animate:false});
+    }else if(kind==='tailgate' && currentStadium()){
+      m.setView(currentStadium().start,10);
+    }else{
+      m.setView([20,0],2);
+    }
+  }
+  function watchPopup(row) {
+    return row.listings.map(place=>'<button type="button" class="text-button map-place" data-action="venue" data-key="'+esc(teamKey)+'" data-id="'+esc(place.id)+'">'+
+      esc(place.name)+'<small>'+esc([place.precision,place.city].filter(Boolean).join(' · '))+'</small></button>').join('');
+  }
+  function renderNetwork(id,kind,matchingPlaces,filtered=false) {
+    const home=id==='networkMap', t=teams[teamKey], watch=kind==='watch';
+    const places=matchingPlaces||t?.chapters||[];
+    const pins=state.pins.filter(p=>p.teamKey===teamKey), stadium=currentStadium();
+    const rows=watch ? watchMarkers(places) :
+      [...(stadium?[{coords:stadium.start,name:stadium.name}]:[]),...pins.map(p=>({coords:[p.lat,p.lng],name:p.name,id:p.id}))];
+    const caption=$(home?'networkCaption':'watchNetworkCaption');
+    const controls=document.querySelector('[data-map="'+id+'"]');
+    const national=watch && t?.category==='College';
+    controls.hidden=!national;
+    controls.querySelector('[data-extent="places"]').disabled=!rows.length;
+    if(watch){
+      const mapped=rows.reduce((sum,row)=>sum+row.listings.length,0);
+      const total=places.length;
+      caption.textContent=total ? mapped+' of '+total+' '+(total===1?'listing':'listings')+' on the map.'+
+        (rows.some(row=>row.approximate)?' Rings mark approximate locations.':'')+
+        (mapped<total?' Listings without a known location appear below.':'') :
+        filtered?'No watch-party listings match these filters.':t?'No watch-party locations listed yet.':'Choose a team to explore its watch-party map.';
+    }else{
+      caption.textContent=(stadium?stadium.name+' · ':'')+pins.length+' saved tailgate pins. Open the stadium map to drop a pin.';
+    }
     if(home) {
       document.querySelectorAll('[data-network]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.network===kind)));
-      $('networkCaption').textContent=kind==='watch'?rows.length+' mapped locations · '+places.length+' directory listings. Select a pin for details.':(stadium?stadium.name+' · ':'')+pins.length+' saved tailgate pins. Open the stadium map to drop a pin.';
-      $('homePlaces').innerHTML=kind==='watch'?(places.slice(0,3).map(v=>card(v)).join('')||'<p>No watch-party listings for this team yet.</p>'):(pins.slice(0,3).map(p=>pinCard(p)).join('')||'<p>No saved tailgate pins yet.</p>');
-      $('networkMore').dataset.view=kind;$('networkMore').textContent=kind==='watch'?'All watch-party places →':'Open stadium map →';
+      $('homePlaces').innerHTML=watch?(places.slice(0,3).map(v=>card(v)).join('')||'<p>No watch-party listings for this team yet.</p>'):(pins.slice(0,3).map(p=>pinCard(p)).join('')||'<p>No saved tailgate pins yet.</p>');
+      $('networkMore').dataset.view=kind;$('networkMore').textContent=watch?'All watch-party places →':'Open stadium map →';
     }
     try {
       const L=library();let entry=networkMaps.get(id);
-      if(!entry){const m=L.map(id,{scrollWheelZoom:false});entry={m,layer:L.layerGroup().addTo(m)};networkMaps.set(id,entry);}
+      if(!entry){
+        const m=L.map(id,{scrollWheelZoom:false,zoomSnap:.25});
+        entry={m,layer:L.layerGroup().addTo(m)};networkMaps.set(id,entry);
+      }
       const {m,layer}=entry;
+      m.invalidateSize();
+      const signature=JSON.stringify([teamKey,kind,filtered,rows]);
+      if(entry.signature===signature)return;
       if(entry.kind!==kind){
         if(entry.tiles)m.removeLayer(entry.tiles);
         const satellite=kind==='tailgate';
-        entry.tiles=L.tileLayer(satellite?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}':'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,referrerPolicy:'strict-origin',attribution:satellite?'Esri, Maxar, Earthstar Geographics':'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(m);
+        entry.tiles=L.tileLayer(satellite?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}':'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,referrerPolicy:'strict-origin',attribution:satellite?'Esri, Maxar, Earthstar Geographics':'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+        const notice=controls.querySelector('[data-tile-notice]');
+        notice.hidden=true;
+        entry.tiles.on('loading',()=>{notice.hidden=true;});
+        entry.tiles.on('tileerror',event=>{
+          event.tile.style.visibility='hidden';
+          notice.hidden=false;
+        });
+        entry.tiles.addTo(m);
+      }
+      const showCityCredit=watch && rows.some(row=>row.listings.some(place=>place.precision==='City area'));
+      if(!!entry.cityCredit!==showCityCredit){
+        const credit='City coordinates: <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)';
+        if(showCityCredit)m.attributionControl.addAttribution(credit);
+        else m.attributionControl.removeAttribution(credit);
+        entry.cityCredit=showCityCredit;
       }
       layer.clearLayers();
       for(const row of rows){
-        const detail=row.action?'<br><button class="text-button" data-action="'+row.action+'" data-key="'+esc(teamKey)+'" data-'+(row.action==='view-pin'?'pin':'id')+'="'+esc(row.id)+'">View details →</button>':'';
-        L.circleMarker(row.coords,{radius:7,color:'#fff',weight:2,fillColor:'#94273b',fillOpacity:1}).bindPopup('<strong>'+esc(row.name)+'</strong>'+detail).addTo(layer);
+        const detail=row.id?'<br><button class="text-button" data-action="view-pin" data-pin="'+esc(row.id)+'">View details →</button>':'';
+        const html=watch?watchPopup(row):'<strong>'+esc(row.name)+'</strong>'+detail;
+        const options=row.approximate?{radius:7,color:'#67223b',weight:3,fillColor:'#fff',fillOpacity:.85}:
+          {radius:7,color:'#fff',weight:2,fillColor:'#94273b',fillOpacity:1};
+        L.circleMarker(row.coords,options).bindPopup(html,{maxHeight:190}).addTo(layer);
       }
-      m.invalidateSize();
-      if(entry.team!==teamKey||entry.kind!==kind||entry.count!==rows.length){
-        if(rows.length)m.fitBounds(L.latLngBounds(rows.map(r=>r.coords)),{padding:[24,24],maxZoom:kind==='watch'?13:17});
-        else m.setView(stadium?stadium.start:[20,0],stadium?10:2);
-      }
-      entry.team=teamKey;entry.kind=kind;entry.count=rows.length;
-    } catch {$(id).setAttribute('aria-label','Map unavailable. Use the listings below.');}
+      Object.assign(entry,{kind,rows});
+      fitNetwork(entry,national && (!filtered||!rows.length)?'us':'places');
+      showStateBoundaries(entry,!!national);
+      entry.signature=signature;
+    } catch {
+      controls.hidden=true;
+      caption.textContent='Map unavailable. Browse the listings below.';
+    }
   }
   function renderHome() {
     renderNews();
@@ -502,7 +586,7 @@
       entry.pages?.includes(view) && (view!=='home' || !entry.homeMap || entry.homeMap===networkKind) && (!entry.starts || entry.starts<=today) && (!entry.ends || today<=entry.ends));
     const partner=entries.find(e=>e.team===teamKey)||entries.find(e=>e.team==='*');
     if(!partner)return;
-    const anchors={home:'networkCaption',watch:'watchNetworkMap',tailgate:'mapHelp',news:'newsArticles',shop:'homeEssentials',give:'supportLinks',saved:'downloadGuide'};
+    const anchors={home:'networkCaption',watch:'watchNetworkCaption',tailgate:'mapHelp',news:'newsArticles',shop:'homeEssentials',give:'supportLinks',saved:'downloadGuide'};
     const anchor=$(anchors[view]);if(!anchor)return;
     anchor.after(slot);
     const label=partner.kind==='paid'?'Sponsored':'Community spotlight';
@@ -524,7 +608,7 @@
     $('pageTitle').textContent=view==='home'?(t?t.display+'. Your game day.':'Find your fanhood.'):view==='fans'?'Fans near me':view==='shop'?'Team gear and tickets.':view==='give'?'Support your team.':view==='schedule'?'Game schedule.':view==='news'?'News':view==='tailgate'?'Find your tailgate.':view==='saved'?'Keep your crew’s places close.':t?t.display+'. Anywhere.':'Your team. Your people.';
     $('pageSubtitle').textContent=view==='home'?'Watch parties. Tailgates. Tickets. Team gear. Your people.':view==='fans'?'Meet local fans of '+(t?.display||'your team')+' and make a game-day plan.':view==='shop'?'Shop gear or find a seat for game day.':view==='give'?'Giving and community links for your team.':view==='schedule'?'Find your game, venue and broadcast.':view==='news'?'The latest team story from each available outlet.':view==='tailgate'?'Your stadium. Your meeting point. One text to your crew.':view==='saved'?'Your watch-party places and tailgate pins, ready for game day.':'Find watch-party venues and fan clubs. Never watch alone.';
     if(['home','give','shop','news','schedule','fans'].includes(view)){renderHome();$('teamNews').hidden=!teamKey || !['home','news'].includes(view);$('gatherings').hidden=!teamKey || view!=='home';}
-    if(view==='watch'){renderNetwork('watchNetworkMap','watch');renderVenues();if(selectedVenue)showVenue(selectedVenue,false);else clearDetail();}
+    if(view==='watch'){renderVenues();if(selectedVenue)showVenue(selectedVenue,false);else clearDetail();}
     if(view==='tailgate' && !new URL(location.href).searchParams.has('ground'))renderTailgate();if(view==='saved')renderSaved();
     root.showLocalNetwork(['home','fans'].includes(view)?teamKey:'',t?.display,view);
     root.showFanGatherings(teamKey,view,new URL(location.href).searchParams);
@@ -585,6 +669,11 @@
       const b=e.target.closest('button');if(!b)return;
       if(b.dataset.close){$(b.dataset.close).close();return;}
       if(b.dataset.team){selectTeam(b.dataset.team);return;}
+      if(b.dataset.extent){
+        const entry=networkMaps.get(b.closest('[data-map]').dataset.map);
+        if(entry)fitNetwork(entry,b.dataset.extent);
+        return;
+      }
       if(b.dataset.network){networkKind=b.dataset.network;renderNetwork('networkMap',networkKind);renderSponsor();return;}
       if(b.dataset.view){view=b.dataset.view;navigate();render();return;}
       const action=b.dataset.action,key=b.dataset.key,id=b.dataset.id;

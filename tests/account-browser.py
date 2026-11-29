@@ -115,6 +115,7 @@ def member(browser,name,denied=False):
         page.locator('[data-action="follow-team"]').click()
         page.locator('[data-action="unfollow-team"]').wait_for()
         assert state['myTeams']=={'College':'arkansas','NFL':'nfl-nfl-dallas-cowboys'}
+        page.locator('[data-network="tailgate"]').click()
         browse('college-big-ten-oregon','Oregon')
         assert 'Replace Arkansas with Oregon' in page.locator('[data-action="follow-team"]').inner_text()
         page.locator('[data-action="follow-team"]').click()
@@ -122,6 +123,37 @@ def member(browser,name,denied=False):
         page.locator('[data-action="unfollow-team"]').click()
         page.locator('[data-action="follow-team"]').wait_for()
         assert state['myTeams']=={'NFL':'nfl-nfl-dallas-cowboys'}
+        oregon=payload['teams']['college-big-ten-oregon']['chapters']
+        assert oregon and all(v.get('lat') is not None and v.get('lng') is not None for v in oregon)
+        def open_watch():
+            page.locator('#menuToggle').click()
+            page.locator('nav [data-view="watch"]').click()
+        expected=f'{len(oregon)} of {len(oregon)} listings on the map.'
+        assert expected in page.locator('#networkCaption').inner_text()
+        open_watch()
+        assert expected in page.locator('#watchNetworkCaption').inner_text()
+        assert page.locator('[data-map="watchNetworkMap"] [data-extent="us"]').is_visible()
+        watchmap=page.locator('#watchNetworkMap')
+        assert watchmap.locator('path.leaflet-interactive').count()==len({(v['lat'],v['lng']) for v in oregon})
+        place=next(v for v in oregon if v['venue'] and sum(other['venue']==v['venue'] for other in oregon)==1)
+        page.locator('#venueSearch').fill(place['venue'])
+        assert page.locator('#watchNetworkCaption').inner_text().startswith('1 of 1 listing')
+        watchmap.locator('path.leaflet-interactive').click(force=True)
+        watchmap.get_by_role('button',name=place['venue'],exact=False).click()
+        assert page.locator('#watchDetail h2').inner_text()==place['venue']
+        empty=next((key,t) for key,t in payload['teams'].items() if t['category']=='College' and not t['chapters'])
+        browse(empty[0],empty[1]['display'])
+        open_watch()
+        assert 'No watch-party locations listed yet' in page.locator('#watchNetworkCaption').inner_text()
+        assert watchmap.locator('path.leaflet-interactive').count()==0
+        assert page.locator('[data-map="watchNetworkMap"] [data-extent="us"]').is_visible()
+        rovers=next(key for key,t in payload['teams'].items() if t['display']=='Blackburn Rovers')
+        browse(rovers,'Blackburn')
+        open_watch()
+        page.get_by_role('button',name='Create a watch party').click()
+        assert page.locator('#gatheringForm [name="kind"]').input_value()=='Watch party'
+        page.locator('#closeGathering').click()
+        assert 'Legends' in page.locator('#venueList').inner_text()
         browse('arkansas','Arkansas')
         page.locator('[data-action="follow-team"]').click()
         page.locator('[data-action="unfollow-team"]').wait_for()

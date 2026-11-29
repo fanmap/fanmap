@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://tile.openstreetmap.org data:; base-uri 'none'; form-action 'none'">
+<title>Watch-party map</title>
+<style>/* LEAFLET_CSS */</style>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; font: 16px system-ui, sans-serif; background: #101114; color: #fff; }
+  #tools { display: flex; gap: 8px; padding: 4px 0 10px; }
+  button { font: inherit; cursor: pointer; }
+  #tools button { min-height: 44px; padding: 6px 12px; border-radius: 8px; color: #fff; background: #292b31; border: 1px solid #666974; }
+  #map { flex: 1; min-height: 0; background: #dedfe2; }
+  #status { margin: 0; padding: 6px 4px; }
+  .leaflet-popup-content { line-height: 1.45; font-size: 15px; }
+  .listing + .listing { border-top: 1px solid #ccc; margin-top: 8px; padding-top: 8px; }
+  .listing button { display: block; margin-top: 5px; padding: 8px; }
+</style></head><body>
+<div id="tools"><button type="button" id="nation" hidden>Nationwide</button><button type="button" id="all" hidden>Show mapped places</button></div>
+<div id="map" aria-label="Interactive watch-party map"></div>
+<p id="status" role="status" hidden></p>
+<!--
+/* LEAFLET_LICENSE */
+-->
+<script>/* LEAFLET_JS */</script>
+<script>
+  const send = data => window.ReactNativeWebView.postMessage(JSON.stringify(data));
+  const map = L.map('map', {zoomSnap: 0.25, minZoom: 1, maxZoom: 19});
+  map.attributionControl.setPrefix(false);
+  map.createPane('stateOutlines').style.cssText = 'z-index:190;pointer-events:none';
+  const states = L.geoJSON(/* US_STATES */, {
+    pane: 'stateOutlines', interactive: false,
+    style: {weight: 1, color: '#81909b', fillColor: '#f2f3eb', fillOpacity: 1}
+  });
+  const markers = L.layerGroup().addTo(map);
+  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, referrerPolicy: 'strict-origin',
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  let errors = 0;
+  tiles.on('tileerror', () => {
+    if (++errors < 3) return;
+    const status = document.getElementById('status');
+    status.hidden = false;
+    status.textContent = 'Street tiles could not load. Pins and the directory are still available.';
+  });
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="https://"]');
+    if (link) { event.preventDefault(); send({credit: link.href}); }
+  });
+  function popup(group) {
+    const body = document.createElement('div');
+    group.listings.forEach(listing => {
+      const block = document.createElement('div'); block.className = 'listing';
+      const title = document.createElement('strong'); title.textContent = listing.name;
+      const location = document.createElement('div'); location.textContent = [listing.city, listing.precision].filter(Boolean).join(' · ');
+      const more = document.createElement('button'); more.type = 'button'; more.textContent = 'View listing';
+      more.onclick = () => send({listing: listing.id});
+      block.append(title, location, more); body.append(block);
+    });
+    return body;
+  }
+  let creditShown = false;
+  window.showWatchMap = function({groups, nationalBounds, filtered}) {
+    markers.clearLayers();
+    if (nationalBounds) states.addTo(map);
+    else if (map.hasLayer(states)) states.remove();
+    const geoCredit = 'City areas: <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)';
+    if (creditShown) map.attributionControl.removeAttribution(geoCredit);
+    creditShown = groups.some(group => group.listings.some(listing => listing.precision === 'City area'));
+    if (creditShown) map.attributionControl.addAttribution(geoCredit);
+    groups.forEach(group => {
+      const marker = L.circleMarker(group.coords, {radius: 8, weight: group.approximate ? 3 : 2,
+        color: group.approximate ? '#78223a' : '#fff', fillColor: group.approximate ? '#fff' : '#952541', fillOpacity: 1});
+      marker.bindPopup(() => popup(group), {maxHeight: 190}).addTo(markers);
+    });
+    const coords = groups.map(group => group.coords);
+    function fit(points, maxZoom) { map.fitBounds(points, {padding: [20, 20], maxZoom, animate: false}); }
+    const national = () => fit(nationalBounds, 7);
+    const places = () => fit(coords, groups.length === 1 && groups[0].approximate ? 9 : 14);
+    const nationwideButton = document.getElementById('nation');
+    nationwideButton.hidden = !nationalBounds; nationwideButton.onclick = national;
+    const placesButton = document.getElementById('all'); placesButton.hidden = !coords.length; placesButton.onclick = places;
+    map.invalidateSize();
+    if (nationalBounds && (!filtered || !coords.length)) national();
+    else if (coords.length) places();
+    else map.setView([28, 0], 1);
+  };
+  send({ready:true});
+</script></body></html>

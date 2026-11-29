@@ -1,0 +1,331 @@
+{
+  "season": "2026–27",
+  "league": "EFL Championship",
+  "rosterSource": "https://www.efl.com/competitions/efl-championship/",
+  "scheduleSource": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.2/teams?limit=100",
+  "groundsSource": "https://fchd.info/maps/GAZ.htm",
+  "clubs": [
+    {
+      "key": "soccer-efl-championship-birmingham-city",
+      "display": "Birmingham City",
+      "website": "https://www.bcfc.com/",
+      "stadium": "St Andrew's @ Knighthead Park",
+      "start": [
+        52.475758,
+        -1.868204
+      ],
+      "primary": "#0000FA",
+      "secondary": "#FFFFFF"
+    },
+    {
+      "key": "soccer-efl-championship-blackburn-rovers",
+      "display": "Blackburn Rovers",
+      "website": "https://www.rovers.co.uk/fans/fans-forum/",
+      "stadium": "Ewood Park",
+      "start": [
+        53.72858,
+        -2.489173
+      ],
+      "primary": "#0000FA",
+      "secondary": "#FFFFFF",
+      "searchAliases": [
+        "Blackburn Ravens"
+      ],
+      "chapters": [
+        {
+          "id": "blackburn-nyc-rovers-legends",
+          "name": "NYC Rovers",
+          "venue": "The Football Factory at Legends",
+          "city": "New York, NY",
+          "addr": "6 W 33rd St, New York, NY 10001",
+          "lat": 40.7479631,
+          "lng": -73.9857839,
+          "mapPrecision": "venue",
+          "note": "Legends lists NYC Rovers as a resident supporter group. Check with the venue for the next match screening.",
+          "verified": true,
+          "namedVenue": true,
+          "sourceVerification": "host-directory",
+          "listingStatus": "source-checked",
+          "sourceCheckedAt": "2026-11-29",
+          "src": "https://www.legendsffnyc.com/supporters-groups-1",
+          "addressSource": "https://www.legendsffnyc.com/",
+          "eventDate": null
+        }
+      ]
+    },
+    {
+      "key": "soccer-efl-championship-bolton-wanderers",
+      "display": "Bolton Wanderers",
+      "website": "https://www.bwfc.co.uk/",
+      "stadium": "Toughsheet Community Stadium",
+      "start": [
+        53.580594,
+        -2.535661
+      ],
+      "primary": "#FFFFFF",
+      "secondary": "#091453"
+    },
+    {
+      "key": "soccer-efl-championship-bristol-city",
+      "display": "Bristol City",
+      "website": "https://www.bcfc.co.uk/",
+      "stadium": "Ashton Gate",
+      "start": [
+        51.440134,
+        -2.62022
+      ],
+      "primary": "#F42727",
+      "secondary": "#FFFFFF"
+    },
+    {
+      "key": "soccer-efl-championship-burnley",
+      "display": "Burnley",
+      "website": "https://www.burnleyfootballclub.com/",
+      "stadium": "Turf Moor",
+      "start": [
+        53.788988,
+        -2.230249
+      ],
+      "primary": "#6C1D45",
+      "secondary": "#00FFFF"
+    },
+    {
+      "key": "soccer-efl-championship-cardiff-city",
+      "display": "Cardiff City",
+      "website": "https://www.cardiffcityfc.co.uk/",
+      "stadium": "Cardiff City Stadium",
+      "start": [
+        51.472817,
+        -3.203022
+      ],
+      "primary": "#0000FA",
+      "secondary": "#FFFFFF"
+    },
+    {
+      "key": "soccer-efl-championship-charlton-athletic",
+      "display": "Charlton Athletic",
+      "website": "https://www.charltonafc.com/",
+      "stadium": "The Valley",
+      "start": [
+        51.48646,
+        0.036526
+      ],
+      "primary": "#C8142F",
+      "secondary": "#FFFFFF"
+    },
+    {
+      "key": "soccer-efl-championship-derby-county",
+      "display": "Derby County",
+      "website": "https://www.dcfc.co.uk/",
+      "stadium": "Pride Park Stadium",
+      "start": [
+        52.914946,
+        -1.447282
+      ],
+      "primary": "#FFFFFF",
+      "secondary": "#111111"
+    },
+    {
+      "key": "soccer-efl-championship-lincoln-city",
+      "display": "Lincoln City",
+      "website": "https://www.weareimps.com/",
+      "stadium": "LNER Stadium",
+      "start": [
+        53.21834,
+        -0.540763
+      ],
+      "primary": "#C8142F",
+      "secondary": "#FFFFFF"
+    },
+    {
+      "key": "soccer-efl-championship-middlesbrough",
+      "display": "Middlesbrough",
+      "website": "https://www.mfc.co.uk/",
+      "stadium": "Riverside Stadium",
+      "start": [
+        54.578257,
+        -1.216891
+      ],
+      "primary": "#F42727",
+      "secondary": "#FFFFFF"
+    },
+    {
+      "key": "soccer-efl-championship-millwall",
+      "display": "Millwall",
+      "website": "https://www.millwallfc.co.uk/",
+      "stadium": "The Den",
+      "start": [
+        51.485953,
+        -0.050913
+      ],
+      "primary": "#091453",
+      "secondary": "#FFFFFF"
+    },
+    {
+      "key": "soccer-efl-championship-norwich-city",
+      "display": "Norwich City",
+      "website": "https://www.canaries.co.uk/",
+      "stadium": "Carrow Road",
+      "start": [
+        52.622149,
+        1.309223
+      ],
+      "primary": "#FFFF00",
+      "secondary": "#008348"
+    },
+    {
+      "key": "soccer-efl-championship-portsmouth",
+      "display": "Portsmouth",
+      "website": "https://www.portsmouthfc.co.uk/",
+      "stadium": "Fratton Park",
+      "start": [
+        50.79633,
+        -1.063807
+      ],
+      "primary": "#0000FA",
+      "secondary": "#FFFFFF"
+    },
+    {
+      "key": "soccer-efl-championship-preston-north-end",
+      "display": "Preston North End",
+      "website": "https://www.pnefc.net/",
+      "stadium": "Deepdale",
+      "start": [
+        53.772183,
+        -2.688401
+      ],
+      "primary": "#FFFFFF",
+      "secondary": "#091453"
+    },
+    {
+      "key": "soccer-efl-championship-queens-park-rangers",
+      "display": "Queens Park Rangers",
+      "website": "https://www.qpr.co.uk/",
+      "stadium": "Loftus Road",
+      "start": [
+        51.509267,
+        -0.232115
+      ],
+      "primary": "#0000D4",
+      "secondary": "#FFFFFF",
+      "searchAliases": [
+        "QPR"
+      ]
+    },
+    {
+      "key": "soccer-efl-championship-sheffield-united",
+      "display": "Sheffield United",
+      "website": "https://www.sufc.co.uk/",
+      "stadium": "Bramall Lane",
+      "start": [
+        53.370362,
+        -1.470845
+      ],
+      "primary": "#F42727",
+      "secondary": "#FFFFFF"
+    },
+    {
+      "key": "soccer-efl-championship-southampton",
+      "display": "Southampton",
+      "website": "https://www.southamptonfc.com/",
+      "stadium": "St Mary's Stadium",
+      "start": [
+        50.905828,
+        -1.390992
+      ],
+      "primary": "#ED1A3B",
+      "secondary": "#FFFFFF"
+    },
+    {
+      "key": "soccer-efl-championship-stoke-city",
+      "display": "Stoke City",
+      "website": "https://www.stokecityfc.com/",
+      "stadium": "bet365 Stadium",
+      "start": [
+        52.98841,
+        -2.175413
+      ],
+      "primary": "#F42727",
+      "secondary": "#FFFFFF"
+    },
+    {
+      "key": "soccer-efl-championship-swansea-city",
+      "display": "Swansea City",
+      "website": "https://www.swanseacity.com/",
+      "stadium": "Swansea.com Stadium",
+      "start": [
+        51.642738,
+        -3.93458
+      ],
+      "primary": "#FFFFFF",
+      "secondary": "#111111"
+    },
+    {
+      "key": "soccer-efl-championship-watford",
+      "display": "Watford",
+      "website": "https://www.watfordfc.com/",
+      "stadium": "Vicarage Road",
+      "start": [
+        51.649893,
+        -0.401538
+      ],
+      "primary": "#FFFF00",
+      "secondary": "#111111"
+    },
+    {
+      "key": "soccer-efl-championship-west-bromwich-albion",
+      "display": "West Bromwich Albion",
+      "website": "https://www.wba.co.uk/",
+      "stadium": "The Hawthorns",
+      "start": [
+        52.509092,
+        -1.963928
+      ],
+      "primary": "#091453",
+      "secondary": "#FFFFFF",
+      "searchAliases": [
+        "West Brom",
+        "WBA"
+      ]
+    },
+    {
+      "key": "soccer-efl-championship-west-ham-united",
+      "display": "West Ham United",
+      "website": "https://www.whufc.com/",
+      "stadium": "London Stadium",
+      "start": [
+        51.538685,
+        -0.016441
+      ],
+      "primary": "#7C2C3B",
+      "secondary": "#F1E7E0"
+    },
+    {
+      "key": "soccer-efl-championship-wolverhampton-wanderers",
+      "display": "Wolverhampton Wanderers",
+      "website": "https://www.wolves.co.uk/",
+      "stadium": "Molineux Stadium",
+      "start": [
+        52.590217,
+        -2.130405
+      ],
+      "primary": "#FDB913",
+      "secondary": "#111111",
+      "searchAliases": [
+        "Wolves"
+      ]
+    },
+    {
+      "key": "soccer-efl-championship-wrexham",
+      "display": "Wrexham",
+      "website": "https://www.wrexhamafc.co.uk/",
+      "stadium": "STōK Cae Ras",
+      "start": [
+        53.051973,
+        -3.003801
+      ],
+      "primary": "#C8142F",
+      "secondary": "#FFFFFF"
+    }
+  ]
+}
