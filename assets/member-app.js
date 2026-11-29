@@ -384,7 +384,7 @@
     const preview=giving?(root.FANMAP_PRIVATE_DATA?.giveImages?.[url]||''):'';
     const arkansasGear='https://fanatics.frgimages.com/arkansas-razorbacks/mens-fanatics-cardinal-arkansas-razorbacks-iconic-t-shirt_ss5_p-201045114+u-avusnsk2ig3vzmnv5epc+v-9icybyf7umx1lfvoerxb.jpg?_hv=2';
     const photo=preview|| (label==='TEAM GEAR' && teamKey==='arkansas'?arkansasGear:label==='TEAM GEAR'?'https://www.fanatics.com/content/assets/__0-1381085203729.737.svg':label==='TICKETS'?'https://newsroom.stubhub.com/wp-content/uploads/2025/11/sh-logo-negative_250x111.png':null);
-    return '<a class="essential-card linked-card" href="'+esc(safe)+'" target="_blank" rel="noopener noreferrer'+(sponsored?' sponsored':'')+'">'+(photo?'<img class="'+(giving?'give-image':'retailer-logo')+'" src="'+esc(photo)+'" alt="" loading="lazy">':'')+'<p class="eyebrow">'+esc(label)+'</p><h3>'+esc(title)+'</h3><p class="muted">'+esc(description)+'</p><strong>'+esc(action)+' ↗</strong></a>';
+    return '<a class="essential-card linked-card" href="'+esc(safe)+'" target="_blank" rel="noopener noreferrer'+(sponsored?' sponsored':'')+'">'+(photo?'<img class="'+(giving?'give-image':'retailer-logo')+'" src="'+esc(photo)+'" alt="" loading="lazy">':'')+'<p class="eyebrow">'+esc(label)+(sponsored?' · Paid link':'')+'</p><h3>'+esc(title)+'</h3><p class="muted">'+esc(description)+'</p><strong>'+esc(action)+' ↗</strong></a>';
   }
   function merchandiseURL() {
     const affiliates=root.FANMAP_AFFILIATES||{}, aliases={arkansas:'uark'};
@@ -485,7 +485,7 @@
     const anchors={home:'networkCaption',watch:'watchNetworkMap',tailgate:'mapHelp',news:'newsArticles',shop:'homeEssentials',give:'supportLinks',saved:'downloadGuide'};
     const anchor=$(anchors[view]);if(!anchor)return;
     anchor.after(slot);
-    const label=partner.kind==='paid'?'Sponsored':'Community spotlight · complimentary placement';
+    const label=partner.kind==='paid'?'Sponsored':'Community spotlight';
     const photo=typeof partner.image==='string' && partner.image.startsWith('/assets/brand/')?partner.image:safeURL(partner.image);
     slot.innerHTML='<a class="partner-banner" target="_blank" rel="noopener noreferrer sponsored" href="'+esc(safeURL(partner.url))+'">'+
       (photo?'<img alt="" loading="lazy" src="'+esc(photo)+'">':'')+
@@ -514,6 +514,17 @@
     $('infoDialog').showModal();
   }
   function bind() {
+    const menu=$('memberMenu'),toggle=$('menuToggle');
+    function setMenu(open,returnFocus=false){
+      menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+      if(returnFocus)toggle.focus();
+    }
+    toggle.onclick=()=>setMenu(menu.hidden);
+    menu.addEventListener('click',event=>{if(event.target.closest('button'))setMenu(false,true);});
+    document.addEventListener('pointerdown',event=>{if(!toggle.parentElement.contains(event.target))setMenu(false);});
+    document.addEventListener('focusin',event=>{if(!toggle.parentElement.contains(event.target))setMenu(false);});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden){setMenu(false,true);event.preventDefault();}});
+
     $('supportLinks').addEventListener('error',event=>{
       const img=event.target;
       if(img.tagName!=='IMG')return;

@@ -104,6 +104,9 @@ def member(browser,name,denied=False):
     else:
         page.wait_for_selector('#teamDialog[open]');page.locator('#teamSearch').fill('Arkansas');page.locator('#teamResults [data-team="arkansas"]').click()
         page.wait_for_selector('#main:not([hidden])')
+        assert page.locator('#memberMenu').is_hidden()
+        page.locator('#menuToggle').click();page.keyboard.press('Escape')
+        assert page.locator('#menuToggle').get_attribute('aria-expanded')=='false'
         page.wait_for_selector('#networkMap.leaflet-container')
         assert 'Farrell' in page.locator('#pageSponsor').inner_text()
         page.locator('[data-network="tailgate"]').click()
@@ -112,9 +115,11 @@ def member(browser,name,denied=False):
         page.wait_for_function("document.querySelector('#pageSponsor img')?.naturalWidth > 0")
         page.locator('[data-network="watch"]').click()
         page.evaluate("window.FANMAP_SPONSORS=[{kind:'complimentary',team:'arkansas',pages:['watch'],city:'Dallas',name:'Test venue',url:'https://example.com/'}]")
+        page.locator('#menuToggle').click()
         page.locator('nav [data-view="watch"]').click()
         partner=page.locator('#pageSponsor a')
-        assert partner.is_visible() and partner.get_attribute('target')=='_blank' and 'complimentary' in partner.inner_text()
+        assert partner.is_visible() and partner.get_attribute('target')=='_blank' and 'complimentary' not in partner.inner_text().lower()
+        page.locator('#menuToggle').click()
         page.locator('nav [data-view="home"]').click()
         assert not page.locator('#pageSponsor').is_visible()
         tile=page.locator('#networkMap img.leaflet-tile').first
@@ -123,17 +128,21 @@ def member(browser,name,denied=False):
         assert page.locator('#networkMap path').count()>0
         page.locator('[data-network="tailgate"]').click()
         assert 'saved tailgate pins' in page.locator('#networkCaption').inner_text()
+        page.locator('#menuToggle').click()
         page.locator('nav [data-view="give"]').click()
         assert 'ALUMNI NETWORK' in page.locator('#supportLinks').inner_text()
         assert page.locator('#supportLinks a img').count()==3
         assert 'arkansasrazorbacks.com/wp-content' not in page.locator('#publicHome').inner_html()
+        page.locator('#menuToggle').click()
         page.locator('nav [data-view="shop"]').click()
         assert page.locator('#homeEssentials a img').count()==2
         assert 'fanatics.frgimages.com' in page.locator('#homeEssentials img').first.get_attribute('src')
         assert 'stubhub.com' in page.locator('#homeEssentials img').last.get_attribute('src')
+        page.locator('#menuToggle').click()
         page.get_by_role('navigation',name='Explore Fan Map').get_by_role('button',name='News',exact=True).click()
         assert page.locator('#newsArticles img').count()==0
         assert page.locator('#newsArticles').get_by_role('link',name='ESPN',exact=False).is_visible()
+        page.locator('#menuToggle').click()
         page.locator('nav [data-view="home"]').click()
         page.locator('#hostGathering').click();form=page.locator('#gatheringForm')
         for field,value in {'title':'Arkansas game night','place':'Alumni hall','address':'100 Main St, Fayetteville','starts_at':'2035-11-20T18:00'}.items():form.locator('[name="'+field+'"]').fill(value)
@@ -149,6 +158,7 @@ def member(browser,name,denied=False):
         assert page.get_by_role('button',name='Copy for Instagram').is_visible()
         page.locator('[data-close="shareDialog"]').click()
         assert '1 going' in page.locator('#gatheringList').inner_text()
+        page.locator('#menuToggle').click()
         page.locator('nav [data-view="watch"]').click()
         ctx.grant_permissions(['geolocation']);ctx.set_geolocation({'latitude':32.82,'longitude':-96.77})
         page.locator('#nearbyToggle').click();page.wait_for_selector('#nearbyRange:visible')
@@ -157,6 +167,7 @@ def member(browser,name,denied=False):
         page.locator('#nearbyToggle').click()
         page.locator('#venueSearch').fill('Barcadia')
         page.locator('#venueList [data-action="venue"]').first.click();assert 'Barcadia' in page.locator('#watchDetail').inner_text()
+        page.locator('#menuToggle').click()
         page.locator('nav [data-view="tailgate"]').click();page.wait_for_selector('#tailgateMap.leaflet-container')
         page.locator('#newPin').click();page.locator('#pinName').fill('Test crew');page.locator('#pinNote').fill('Gate instructions');page.locator('#pinForm button[type="submit"]').click()
         page.wait_for_selector('#pinList .pin-card')
@@ -169,7 +180,7 @@ def member(browser,name,denied=False):
         assert Path(saved.value.path()).read_bytes()[:8]==bytes.fromhex('89504e470d0a1a0a')
         page.locator('#pinList [data-action="share-pin"]').click();page.wait_for_selector('#shareDialog[open]')
         url=page.locator('#shareURL').input_value();assert '?share=' in url and '#pin=' not in url and 'Gate' not in url
-        page.locator('[data-close="shareDialog"]').click();page.locator('[data-sign-out]').click();page.wait_for_selector('#publicHome:visible')
+        page.locator('[data-close="shareDialog"]').click();page.locator('#menuToggle').click();page.locator('[data-sign-out]').click();page.wait_for_selector('#publicHome:visible')
         assert not page.locator('#main').is_visible() and not page.evaluate('!!window.FANMAP_PRIVATE_DATA')
     assert errors==[],errors
     ctx.close();print(name+': PASS '+('server denial overrides client session' if denied else 'member UI, private-data adapter, opaque share, and logout (test doubles)'))

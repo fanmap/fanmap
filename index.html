@@ -18,10 +18,10 @@
 <link rel="stylesheet" href="/assets/web-app.css?v=web2">
 <link rel="stylesheet" href="/assets/web-launch.css?v=web2">
 <meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="/assets/access.css?v=givelinks1">
+<link rel="stylesheet" href="/assets/access.css?v=menu1">
 <script defer src="/assets/sponsors.js"></script>
 <script defer src="/assets/access-config.js?v=authfix2"></script>
-<script defer src="/assets/access.js?v=givelinks1"></script>
+<script defer src="/assets/access.js?v=menu1"></script>
 <script defer src="/assets/nearby.js"></script>
 <script defer src="/assets/gatherings.js?v=social1"></script>
 </head>
@@ -29,20 +29,23 @@
 <a class="skip" href="#publicHome">Skip to content</a>
 <header class="topbar">
   <a class="brand" href="/" aria-label="Fan Map home"><img src="/assets/brand/fan-map-white-web.webp" width="720" height="315" alt="Fan Map — Find Your Fanhood"></a>
-  <nav class="modes" aria-label="Explore Fan Map">
+  <div class="menu-wrap">
+    <button type="button" id="menuToggle" aria-expanded="false" aria-controls="memberMenu"><span aria-hidden="true" class="hamburger"></span>Menu</button>
+    <nav hidden id="memberMenu" class="modes" aria-label="Explore Fan Map">
     <button data-view="home" class="active" aria-current="page">Home</button>
     <button data-view="watch">Watch parties</button>
     <button data-view="tailgate">Tailgates</button>
     <button data-view="give">Give</button><button data-view="news">News</button><button data-view="shop">Shop</button>
     <button data-view="saved">Saved</button>
-  </nav>
+      <button class="menu-logout" data-sign-out>Sign out</button>
+    </nav>
+  </div>
   <button id="teamButton" class="team-button" disabled><span id="teamBadge"></span><span id="teamLabel">Choose your team</span><span aria-hidden="true">⌄</span></button>
-  <button class="member-signout" data-sign-out>Sign out</button>
   <div class="guest-actions"><button class="button secondary" data-auth-mode="signin">Sign in</button><button class="button" data-auth-mode="signup">Create account</button></div>
 </header>
 <section id="publicHome" class="guest-home" tabindex="-1" aria-labelledby="publicTitle">
   <div class="field-hero">
-    <img class="field-photo" src="/assets/brand/seattle-waterfront-map.webp" width="1600" height="560" fetchpriority="high" alt="Aerial map of Seattle’s waterfront and stadium district.">
+    <img class="field-photo" src="/assets/brand/stadium-arrival.webp" width="1600" height="533" fetchpriority="high" alt="Fans in cardinal red walk past tailgate tents toward a sunlit stadium.">
     <div class="guest-hero field-hero-copy">
       <h1 id="publicTitle">Find Your<br>Fanhood.</h1>
       <p class="guest-lede">Find where your team watches the game. Text friends driving directions to a watch party or walking directions to your tailgate. Save the tailgate map before kickoff to open it without Wi-Fi.</p>
@@ -51,7 +54,7 @@
     </div>
   </div>
   <section class="field-guide" aria-labelledby="field-guide-title">
-    <div class="guide-image"><img src="/assets/brand/new-orleans-street-map.webp" width="860" height="580" alt="Street map of downtown New Orleans and the surrounding neighborhoods." loading="lazy"><small>Seattle aerial imagery and New Orleans map · USGS The National Map</small></div>
+    <div class="guide-image"><img src="/assets/brand/game-day-welcome.webp" width="1200" height="800" loading="lazy" alt="Fans welcome a friend to their table for the game."></div>
     <div class="guide-copy"><h2 id="field-guide-title">Make a game-day plan.</h2>
       <dl><dt>Follow your teams</dt><dd>Pick up to three teams across different sports. See their latest headlines and upcoming gatherings in one place.</dd>
       <dt>Find a place to watch</dt><dd>Search by city or check nearby fan clubs and watch-party venues. Save a favorite and text the driving directions to a friend.</dd>
@@ -95,7 +98,7 @@
     <div id="homePlaces" class="saved-grid"></div><button class="text-button" id="networkMore" data-view="watch">All watch-party places →</button></section>
     <section id="giveSection"><div class="section-heading"><h2>Give</h2></div><p class="muted">Back your team. Find your community.</p><div id="supportLinks" class="essentials-grid"></div></section>
     <section id="teamNews" hidden aria-label="Team news"><div class="section-heading"><h2>News</h2><button class="text-button" data-action="refresh-news">Refresh</button></div><div id="newsArticles" aria-live="polite"></div></section>
-    <section id="shopSection"><div class="section-heading"><h2>Shop</h2></div><div id="homeEssentials" class="essentials-grid"></div><p class="quiet">Fan Map may earn a commission on qualifying purchases.</p></section>
+    <section id="shopSection"><div class="section-heading"><h2>Shop</h2></div><div id="homeEssentials" class="essentials-grid"></div></section>
     <section id="gatherings" hidden><div class="section-heading"><h2>Upcoming gatherings</h2><div class="actions"><button class="button" id="hostGathering">Host a gathering</button><button class="text-button" id="refreshGatherings">Refresh events</button></div></div><p id="gatheringStatus" role="status"></p><div id="gatheringList" class="saved-grid"></div></section>
   </section>
   <section id="watchView" aria-label="Watch-party discovery" hidden>

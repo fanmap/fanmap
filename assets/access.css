@@ -91,3 +91,17 @@ html:not(.member-ready) .modes,html:not(.member-ready) #teamButton,html:not(.mem
 @media(max-width:500px){.partner-banner{flex-wrap:wrap}.partner-banner>span{flex:1 1 55%}.partner-banner b{margin-left:0}}
 
 .linked-card .give-image{background:#f4f3ef;object-fit:contain}.linked-card img[hidden]{display:none}
+
+.menu-wrap{display:none}
+.member-ready .topbar{display:flex;align-items:center;gap:.8rem;height:76px}
+.member-ready .menu-wrap{display:block;position:relative;order:3}
+.member-ready #teamButton{margin-left:auto;min-width:0}
+#menuToggle{display:inline-flex;align-items:center;gap:.55rem;padding:.65rem .85rem;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font-weight:650}
+.hamburger{width:17px;height:12px;position:relative;border-block:2px solid currentColor}
+.hamburger::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid;transform:translateY(-50%)}
+.member-ready #memberMenu{position:absolute;top:calc(100% + .6rem);right:0;display:grid;gap:2px;width:min(14rem,85vw);max-height:70vh;overflow:auto;padding:.4rem;margin:0;background:#19191c;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 35px #0006}
+.member-ready #memberMenu[hidden]{display:none}
+#memberMenu button{text-align:left;min-height:42px;padding:.65rem .85rem;border:0;border-radius:6px;font-size:.95rem}
+#memberMenu button:is(.active,:hover,:focus-visible){background:#34343a;color:white}
+#memberMenu .menu-logout{border-top:1px solid var(--line);border-radius:0}
+@media(max-width:560px){.member-ready .topbar{gap:.4rem;padding-inline:10px}.member-ready .brand{width:82px;flex:0 0 82px}.member-ready #teamBadge{display:none}#menuToggle{padding:.6rem}}
