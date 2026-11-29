@@ -66,6 +66,34 @@
     selected=team;section.hidden=!team;
     if(team!==loaded){loaded=team;generation++;list.replaceChildren();if(team)refresh();}
   };
+  let meetupRequest=0;
+  window.findFanGameGatherings=async(team,game)=>{
+    const request=++meetupRequest;
+    const dialog=$('gameMeetups'),results=$('gameMeetupResults');
+    $('gameMeetupTitle').textContent=game.name;
+    results.replaceChildren(node('p','Looking for team gatherings…'));
+    dialog.showModal();
+    try{
+      const {events}=await window.FANMAP_ACCESS.request('gatherings',{team});
+      if(request!==meetupRequest || !dialog.open)return;
+      const day=new Date(game.date).toLocaleDateString();
+      const matches=events.filter(e=>!e.cancelled && (e.title==='Meetup for '+game.name || new Date(e.starts_at).toLocaleDateString()===day));
+      results.replaceChildren(node('p',matches.length?'Team gatherings on game day. Confirm the matchup and meeting place with the host.':'No team gatherings listed for this game day yet.'));
+      for(const e of matches){
+        const url=new URL('/',location.origin);url.searchParams.set('team',team);url.searchParams.set('event',e.id);
+        const a=node('a',e.title+' · '+e.place);a.href=url.href;a.className='button secondary small';results.append(a);
+      }
+      results.append(button('Host a meetup',()=>{dialog.close();window.planFanGame(team,game);}));
+    }catch(e){if(request===meetupRequest)results.replaceChildren(node('p',e.message));}
+  };
+  $('closeGameMeetups').onclick=()=>$('gameMeetups').close();
+  window.planFanGame=(team,game)=>{
+    selected=team;openForm();
+    form.elements.title.value=('Meetup for '+game.name).slice(0,100);
+    form.elements.details.value='Game venue: '+([game.venue,game.city].filter(Boolean).join(', ')||'To be announced')+'. Add your crew’s specific meeting point.';
+    if(game.timeKnown){const start=new Date(game.date);form.elements.starts_at.value=new Date(start-start.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+    $('gatheringTitle').textContent='Plan a game meetup';
+  };
   $('hostGathering').onclick=()=>openForm();$('refreshGatherings').onclick=refresh;
   $('closeGathering').onclick=()=>$('gatheringDialog').close();
   form.onsubmit=async ev=>{

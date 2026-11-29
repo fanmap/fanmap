@@ -1,3 +1,4 @@
+import Schedule from './Schedule';
 import React, {useEffect, useState} from 'react';
 import {ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, Share, StyleSheet, Text, TextInput, View} from 'react-native';
 import * as Location from 'expo-location';
@@ -135,6 +136,7 @@ export default function App() {
       {selected && point && <View><Text style={styles.detail}>Approximate directory locations within {radius} miles</Text><View style={{flexDirection:'row',justifyContent:'space-between'}}>{[5,10,25,50].map(m=><Button key={m} title={m+' mi'} onPress={()=>setRadius(m)}/>)}</View></View>}
       <Field label={selected?'Search city or venue':'Search teams'} value={search} onChangeText={setSearch}/>
       <FlatList data={rows} ListHeaderComponent={selected && !search ? <View>
+      <Schedule key={team} teamKey={team} team={selected} styles={styles}/>
       {!!supportLinks.length && <Text style={styles.name}>Give</Text>}
       {supportLinks.map(link=><Pressable key={link.url} accessibilityRole="link" style={styles.row} onPress={()=>Linking.openURL(link.url).catch(()=>setMessage('This organization’s site could not open.'))}>
         {!!data.payload.giveImages?.[link.url] && <Image resizeMode="contain" style={{height:130,width:'100%'}} source={{uri:data.payload.giveImages[link.url]}}/>}

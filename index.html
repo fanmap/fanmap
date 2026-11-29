@@ -18,12 +18,14 @@
 <link rel="stylesheet" href="/assets/web-app.css?v=web2">
 <link rel="stylesheet" href="/assets/web-launch.css?v=web2">
 <meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="/assets/access.css?v=menu1">
+<link rel="stylesheet" href="/assets/access.css?v=fixtures1">
 <script defer src="/assets/sponsors.js"></script>
 <script defer src="/assets/access-config.js?v=authfix2"></script>
-<script defer src="/assets/access.js?v=menu1"></script>
+<script defer src="/assets/access.js?v=fixtures1"></script>
 <script defer src="/assets/nearby.js"></script>
-<script defer src="/assets/gatherings.js?v=social1"></script>
+<script defer src="/assets/schedule-data.js"></script>
+<script defer src="/assets/schedule-view.js"></script>
+<script defer src="/assets/gatherings.js?v=fixtures1"></script>
 </head>
 <body>
 <a class="skip" href="#publicHome">Skip to content</a>
@@ -36,7 +38,7 @@
     <button data-view="watch">Watch parties</button>
     <button data-view="tailgate">Tailgates</button>
     <button data-view="give">Give</button><button data-view="news">News</button><button data-view="shop">Shop</button>
-    <button data-view="saved">Saved</button>
+    <button data-view="schedule">Schedule</button><button data-view="saved">Saved</button>
       <button class="menu-logout" data-sign-out>Sign out</button>
     </nav>
   </div>
@@ -96,6 +98,9 @@
     <div id="networkMap" role="region" aria-label="Navigable team network map"></div><p class="quiet" id="networkCaption"></p>
     <aside id="pageSponsor" aria-label="Fan Map community partner" hidden></aside>
     <div id="homePlaces" class="saved-grid"></div><button class="text-button" id="networkMore" data-view="watch">All watch-party places →</button></section>
+    <div id="homeScheduleSlot"><section id="scheduleSection" hidden><div class="section-heading"><h2>Schedule &amp; TV</h2><button id="reloadFixtures" class="text-button">Refresh schedule</button></div>
+    <div id="fixtureControls" class="actions"><label>Sport<select id="gameSport"></select></label><label>Season<select id="gameSeason"><option value="">Current season</option></select></label><label>Games<select id="gamePeriod"><option value="next">Upcoming</option><option value="past">Past games</option></select></label><label id="sportVenueField" hidden>Home venue<select id="sportVenue"></select></label></div>
+    <p id="fixtureStatus" class="quiet" role="status"></p><div id="gameVenuePreview"></div><div id="fixtureList" class="fixtures"></div><a id="fixtureSource" target="_blank" rel="noopener noreferrer">Find fixtures and broadcasts ↗</a></section></div>
     <section id="giveSection"><div class="section-heading"><h2>Give</h2></div><p class="muted">Back your team. Find your community.</p><div id="supportLinks" class="essentials-grid"></div></section>
     <section id="teamNews" hidden aria-label="Team news"><div class="section-heading"><h2>News</h2><button class="text-button" data-action="refresh-news">Refresh</button></div><div id="newsArticles" aria-live="polite"></div></section>
     <section id="shopSection"><div class="section-heading"><h2>Shop</h2></div><div id="homeEssentials" class="essentials-grid"></div></section>
@@ -118,12 +123,14 @@
     </div>
   </section>
   <section id="tailgateView" aria-label="Stadium-area tailgating" hidden>
-    <div class="tailgate-toolbar"><div><h2 id="stadiumName">Your home stadium</h2><p class="muted" id="stadiumNote"></p></div><div class="actions"><button id="recenter" class="button secondary">Back to stadium</button><button id="useLocation" class="button secondary">Use my location</button><button id="newPin" class="button">Drop a pin</button></div></div>
-    <div class="tailgate-layout"><div><div id="tailgateMap" role="region" aria-label="Interactive stadium-area satellite map" tabindex="0"></div><p class="quiet map-help" id="mapHelp">Tap the map to place a meeting point, or use “Drop a pin” at the center of the map. This does not reserve a space or establish permission to tailgate.</p></div><aside><div class="section-heading"><h2>Your meeting points</h2><span class="quiet">Saved to your account</span></div><div id="pinList"></div></aside></div>
+    <div id="tailgateScheduleSlot"></div>
+    <div id="homePinWorkspace"><div class="tailgate-toolbar"><div><h2 id="stadiumName">Your home stadium</h2><p class="muted" id="stadiumNote"></p></div><div class="actions"><button id="recenter" class="button secondary">Back to stadium</button><button id="useLocation" class="button secondary">Use my location</button><button id="newPin" class="button">Drop a pin</button></div></div>
+    <div class="tailgate-layout"><div><div id="tailgateMap" role="region" aria-label="Interactive stadium-area satellite map" tabindex="0"></div><p class="quiet map-help" id="mapHelp">Tap the map to place a meeting point, or use “Drop a pin” at the center of the map. This does not reserve a space or establish permission to tailgate.</p></div><aside><div class="section-heading"><h2>Your meeting points</h2><span class="quiet">Saved to your account</span></div><div id="pinList"></div></aside></div></div>
   </section>
   <section id="savedView" aria-label="Saved locations" hidden><p class="muted saved-intro">Your saved places and meeting points belong to your account. Sign in to access them.</p><button class="button secondary" id="importDevice" data-action="import-device" hidden>Import places and pins from this device</button><button class="button secondary" id="downloadGuide" data-action="download-guide" disabled>Download offline guide (.txt)</button><h2>Watch-party places</h2><div id="savedVenues" class="saved-grid"></div><h2 class="saved-heading">Tailgate meeting points</h2><div id="savedPins" class="saved-grid"></div></section>
   <footer><span>Fan Map is independent and is not affiliated with the teams or venues listed.</span><button id="privacyButton">Privacy &amp; storage</button></footer>
 </main>
+<dialog id="gameMeetups" aria-labelledby="gameMeetupTitle"><div class="dialog-heading"><h2 id="gameMeetupTitle">Game-day meetups</h2><button class="close" id="closeGameMeetups" aria-label="Close">×</button></div><div id="gameMeetupResults"></div></dialog>
 <dialog id="gatheringDialog" aria-labelledby="gatheringTitle"><div class="dialog-heading"><h2 id="gatheringTitle">Host a gathering</h2><button class="close" id="closeGathering" aria-label="Close">×</button></div>
 <form id="gatheringForm"><label>Event title<input name="title" required minlength="2" maxlength="100"></label><label>Type<select name="kind"><option>Watch party</option><option>Tailgate</option><option>Alumni gathering</option></select></label>
 <label>Start time in your time zone<input type="datetime-local" name="starts_at" required></label><label>Public meeting place<input name="place" required minlength="2" maxlength="150"></label><label>Street address and city<input name="address" required minlength="3" maxlength="240"></label><label>Game-day details<textarea name="details" maxlength="1000"></textarea></label><p id="gatheringError" role="status"></p><button class="button" type="submit">Save gathering</button></form></dialog>

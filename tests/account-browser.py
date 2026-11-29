@@ -104,6 +104,27 @@ def member(browser,name,denied=False):
     else:
         page.wait_for_selector('#teamDialog[open]');page.locator('#teamSearch').fill('Arkansas');page.locator('#teamResults [data-team="arkansas"]').click()
         page.wait_for_selector('#main:not([hidden])')
+        fixture={'id':'test-game','date':'2099-11-20T20:00:00Z','name':'Arkansas at Kentucky','competitions':[{
+            'competitors':[{'team':{'id':'8'},'homeAway':'away'}],
+            'venue':{'fullName':'Rupp Arena','address':{'city':'Lexington','state':'KY'}},
+            'broadcasts':[{'media':{'shortName':'ESPN'}}], 'status':{'type':{'state':'pre'}}}]}
+        page.route('**/mens-college-basketball/teams/8/schedule*',lambda r:r.fulfill(json={'team':{'id':'8'},'events':[fixture]}))
+        page.locator('#menuToggle').click()
+        page.locator('nav [data-view="schedule"]').click()
+        page.locator('#gameSport').select_option('mbb')
+        page.locator('#fixtureList').get_by_text('Arkansas at Kentucky').wait_for()
+        assert 'Away' in page.locator('#fixtureList').inner_text() and 'ESPN' in page.locator('#fixtureList').inner_text()
+        page.get_by_role('button',name='Venue map',exact=True).click()
+        assert 'Rupp%20Arena' in page.locator('#gameVenuePreview iframe').get_attribute('src')
+        page.get_by_role('button',name='Close venue map').click()
+        page.get_by_role('button',name='Find game-day meetups').click()
+        page.locator('#gameMeetupResults').get_by_text('No team gatherings',exact=False).wait_for()
+        page.locator('#closeGameMeetups').click()
+        page.get_by_role('button',name='Plan a meetup').click()
+        assert page.locator('#gatheringForm [name="title"]').input_value()=='Meetup for Arkansas at Kentucky'
+        page.locator('#closeGathering').click()
+        page.locator('#menuToggle').click()
+        page.locator('nav [data-view="home"]').click()
         assert page.locator('#memberMenu').is_hidden()
         page.locator('#menuToggle').click();page.keyboard.press('Escape')
         assert page.locator('#menuToggle').get_attribute('aria-expanded')=='false'
