@@ -85,6 +85,7 @@ def member(browser,name,denied=False):
         elif data['action']=='save-state':state=data['state'];body={'saved':True}
         else:body={'id':'055dcf51-021b-4ff8-aa55-3bd9261208be'}
         route.fulfill(status=200,headers=headers,json=body)
+    page.route('**/functions/v1/team-news?*',lambda r:r.fulfill(json={'articles':[{'title':'Game preview','publisher':'ESPN','link':'https://www.espn.com/','published':'2026-11-29'}]}))
     page.route('https://test-project.supabase.co/functions/v1/fanmap-access',api)
     page.route('**/auth/v1/settings',lambda r:r.fulfill(json={'external':{'google':True,'apple':True,'facebook':False}}))
     page.goto(BASE+'/?team=arkansas&event=invited',wait_until='networkidle')
@@ -101,6 +102,17 @@ def member(browser,name,denied=False):
     else:
         page.wait_for_selector('#teamDialog[open]');page.locator('#teamSearch').fill('Arkansas');page.locator('#teamResults [data-team="arkansas"]').click()
         page.wait_for_selector('#main:not([hidden])')
+        page.wait_for_selector('#networkMap.leaflet-container')
+        assert page.locator('#networkMap path').count()>0
+        page.locator('[data-network="tailgate"]').click()
+        assert 'saved tailgate pins' in page.locator('#networkCaption').inner_text()
+        page.locator('nav [data-view="give"]').click()
+        assert 'ALUMNI NETWORK' in page.locator('#supportLinks').inner_text()
+        page.locator('nav [data-view="shop"]').click()
+        assert page.locator('#homeEssentials a img').count()==2
+        page.locator('nav [data-view="news"]').click()
+        assert page.locator('#newsArticles').get_by_role('link',name='ESPN',exact=False).is_visible()
+        page.locator('nav [data-view="home"]').click()
         page.locator('#hostGathering').click();form=page.locator('#gatheringForm')
         for field,value in {'title':'Arkansas game night','place':'Alumni hall','address':'100 Main St, Fayetteville','starts_at':'2035-11-20T18:00'}.items():form.locator('[name="'+field+'"]').fill(value)
         form.locator('button[type=submit]').click()

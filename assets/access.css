@@ -62,3 +62,20 @@ html:not(.member-ready) .modes,html:not(.member-ready) #teamButton,html:not(.mem
  .tailgate-figure,.tailgate-invite{grid-column:auto;grid-row:auto}
  .tailgate-invite{order:-1}
 }
+
+#homeView>section{margin-block:clamp(2rem,5vw,4rem)}
+#networkMap,#watchNetworkMap{height:clamp(300px,46vh,520px);border-radius:1rem;isolation:isolate;background:#26333a}
+#watchNetworkMap{margin:1.25rem 0}
+#networkSection [aria-pressed=true]{outline:2px solid var(--readable);outline-offset:1px}
+#networkCaption{margin:1rem 0}
+#newsArticles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(245px,31%);overflow-x:auto;gap:1rem;scroll-snap-type:x proximity;padding-bottom:.7rem}
+.desk-story,.linked-card{display:block;color:inherit;text-decoration:none;overflow:hidden}
+.desk-story{scroll-snap-align:start;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.desk-story>div{padding:1rem}.desk-story small{color:var(--muted)}.desk-story h3{margin:.55rem 0;line-height:1.25}
+.desk-story img,.linked-card img{display:block;width:100%;height:clamp(155px,18vw,235px);object-fit:cover}
+.linked-card img{margin-bottom:1.25rem;border-radius:10px}.linked-card strong{display:block;margin-top:1rem}
+.desk-story:hover h3,.linked-card:hover strong{text-decoration:underline}
+#tailgateView .tailgate-layout,#watchView .workspace{display:flex;flex-direction:column}
+#watchView .results-panel{order:2}#watchView .map-panel:has(.map-placeholder){display:none}
+.member-ready .modes{min-width:0;overflow-x:auto}.member-ready .modes button{flex-shrink:0}
+@media(max-width:720px){#newsArticles{grid-auto-columns:85%}.member-ready .modes{justify-content:flex-start}.section-heading{flex-wrap:wrap}}

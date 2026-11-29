@@ -1,8 +1,8 @@
 import { XMLParser } from 'npm:fast-xml-parser@5.12.1';
 
 const permitted = new Set(['https://fanmap.com','https://www.fanmap.com']);
-const parser = new XMLParser({ignoreAttributes:true, processEntities:false});
-type Article = {title:string, publisher:string, link:string, published:string};
+const parser = new XMLParser({ignoreAttributes:false, processEntities:false});
+type Article = {title:string, publisher:string, link:string, published:string, image:string};
 const cache = new Map<string,{at:number, articles:Article[]}>();
 function label(value:unknown) {
   return typeof value === 'string' ? value.replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').slice(0,250) : '';
@@ -30,23 +30,50 @@ Deno.serve(async req => {
   if (!team || !/^[\p{L}\p{M}\p{N} .&'’()/-]{2,100}$/u.test(team)) return reply({error:'Choose a team.'},400);
   const key=team.toLowerCase(), stored=cache.get(key);
   if (stored && Date.now()-stored.at<900000) return reply({articles:stored.articles});
-  const feed=new URL('https://news.google.com/rss/search');
-  feed.search=new URLSearchParams({q:team+' sports when:14d',hl:'en-US',gl:'US',ceid:'US:en'}).toString();
-  try {
-    const response=await fetch(feed,{signal:AbortSignal.timeout(8000)});
-    if (!response.ok) throw new Error('Feed unavailable');
-    const xml=await response.text();
-    if (xml.length>2000000 || /<!DOCTYPE/i.test(xml)) throw new Error('Invalid feed');
+  const outlets=[
+    {name:'ESPN',site:'espn.com',rss:'https://www.espn.com/espn/rss/news'},
+    {name:'Yahoo Sports',site:'sports.yahoo.com',rss:'https://sports.yahoo.com/rss/'},
+    {name:'CBS Sports',site:'cbssports.com',rss:'https://www.cbssports.com/rss/headlines/'},
+  ];
+  if(key==='arkansas')outlets.push({name:'HawgSports',site:'247sports.com/college/arkansas',rss:'https://247sports.com/college/arkansas/content.rss'});
+  async function items(url:string) {
+    const r=await fetch(url,{signal:AbortSignal.timeout(6500)});
+    if(!r.ok)throw new Error('Feed unavailable');
+    const xml=await r.text();
+    if(xml.length>2000000 || /<!DOCTYPE/i.test(xml))throw new Error('Invalid feed');
     const channel=parser.parse(xml)?.rss?.channel;
-    if (!channel) throw new Error('Invalid feed');
-    const articles:Article[]=[];
-    for (const item of [].concat(channel.item || []).slice(0,12)) {
-      const link=String(item.link || ''), title=label(item.title), publisher=label(item.source);
-      if (!link.startsWith('https://news.google.com/rss/articles/') || !title) continue;
-      articles.push({title:publisher && title.endsWith(' - '+publisher)?title.slice(0,-publisher.length-3):title,publisher,link,published:label(item.pubDate)});
-      if (articles.length===5) break;
-    }
-    if (cache.size>=650) cache.delete(cache.keys().next().value!);
-    cache.set(key,{at:Date.now(),articles});return reply({articles});
-  } catch { return stored?reply({articles:stored.articles}):reply({error:'Headlines are temporarily unavailable.'},503); }
+    if(!channel) throw new Error('Invalid feed');
+    return [channel.item||[]].flat();
+  }
+  const results=await Promise.all(outlets.map(async outlet=>{
+    const search=new URL('https://news.google.com/rss/search');
+    const terms=key==='arkansas'?['arkansas','razorbacks','razorback','hogs']:[key];
+    const subject=terms.map(term=>'intitle:"'+term+'"').join(' OR ');
+    search.search=new URLSearchParams({q:'('+subject+') site:'+outlet.site,hl:'en-US',gl:'US',ceid:'US:en'}).toString();
+    const feeds=await Promise.allSettled([items(outlet.rss),items(search.href)]);
+    const candidates:Article[]=[];
+    feeds.forEach((feed,index)=>{
+      if(feed.status!=='fulfilled')return;
+      for(const row of feed.value) {
+        const title=label(row.title),link=String(row.link||''),time=Date.parse(row.pubDate);
+        const headline=title.toLowerCase();
+        if(!terms.some(term=>headline.includes(term)) || (key==='arkansas' && /arkansas[–— -]+(?:state|pine bluff|little rock|monticello|fort smith|tech)|central arkansas|southern arkansas/i.test(headline) && !headline.includes('razorback')))continue;
+        if(!title || !Number.isFinite(time) || time>Date.now()+300000)continue;
+        let dest;try {dest=new URL(link);}catch{continue;}
+        const domain=outlet.site.split('/')[0];
+        if(dest.protocol!=='https:')continue;
+        if(index===0 && (!(dest.hostname===domain || dest.hostname.endsWith('.'+domain)) || !title.toLowerCase().includes(key)))continue;
+        if(index===1 && !link.startsWith('https://news.google.com/rss/articles/'))continue;
+        const media=[row['media:thumbnail'],row['media:content'],row.enclosure].flat().find(m=>m && /^https:\/\//.test(m['@_url']) && !/audio|video/.test(m['@_type']||m['@_medium']||''));
+        const source=label(row.source?.['#text']||row.source);
+        candidates.push({title:source && title.endsWith(' - '+source)?title.slice(0,-source.length-3):title,link,publisher:outlet.name,published:new Date(time).toISOString(),image:media?.['@_url']||''});
+      }
+    });
+    candidates.sort((a,b)=>Date.parse(b.published)-Date.parse(a.published));
+    return candidates[0] || (feeds.some(f=>f.status==='rejected')?stored?.articles.find(a=>a.publisher===outlet.name):null);
+  }));
+  const articles=results.filter((row):row is Article=>!!row).sort((a,b)=>Date.parse(b.published)-Date.parse(a.published));
+  if(!articles.length)return reply({articles:[],message:'No matching stories available.'});
+  if(cache.size>=650)cache.delete(cache.keys().next().value!);
+  cache.set(key,{at:Date.now(),articles});return reply({articles});
 });
