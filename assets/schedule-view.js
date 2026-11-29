@@ -8,11 +8,14 @@
   function el(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
   function link(label,url){const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='button secondary small';return a;}
   function btn(label,fn){const b=el('button',label);b.type='button';b.className='button secondary small';b.onclick=fn;return b;}
-  function viewVenue(query){
+  function viewVenue(query,game){
     const pane=$('gameVenuePreview');pane.replaceChildren();$('homePinWorkspace').hidden=true;
     const frame=document.createElement('iframe');frame.title='Map search for '+query;frame.className='venue-embed';
     frame.referrerPolicy='strict-origin';frame.src='https://maps.google.com/maps?output=embed&z=16&q='+encodeURIComponent(query);
     pane.append(el('h3',query),frame,link('Open venue in Maps',api.mapLink(query)),btn('Close venue map',()=>{pane.replaceChildren();$('sportVenue').value='';$('homePinWorkspace').hidden=false;window.dispatchEvent(new Event('resize'));}));
+    const host=el('a','Plan a tailgate here');host.className='button small';host.dataset.gamePage='';
+    host.href=game?api.activityUrl(key,'tailgate',game):'/?'+new URLSearchParams({team:key,view:'tailgate',ground:query});
+    if(!game || !game.final)pane.append(host);
     pane.scrollIntoView({block:'nearest'});
   }
   function drawGames(){
@@ -24,7 +27,7 @@
       const card=el('article','');card.className='venue-card';
       card.append(el('small',g.site+' · '+api.when(g)),el('h3',g.name),el('p',[g.venue,g.city].filter(Boolean).join(' · ')||'Venue to be announced'),el('p',g.networks.length?'TV / stream · '+g.networks.join(', '):'TV / stream not listed'));
       const actions=el('div','');actions.className='actions';
-      if(g.venue)actions.append(btn('Venue map',()=>viewVenue([g.venue,g.city].filter(Boolean).join(', '))));
+      if(g.venue)actions.append(btn('Venue map',()=>viewVenue([g.venue,g.city].filter(Boolean).join(', '),g)));
       if(!past&&!/cancel|postpon/i.test(g.status)){
         for(const [view,label] of [['watch','Watch parties'],['tailgate','Tailgates']]){
           const a=el('a',label);a.href=api.activityUrl(key,view,g);a.className='button secondary small';

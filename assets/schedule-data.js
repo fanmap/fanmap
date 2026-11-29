@@ -23,7 +23,7 @@
       return [{id:String(event.id),name:event.name,date:event.date,timeKnown:c.timeValid!==false && c.dateValid!==false && !/TBD/i.test(status.detail||''),
         site:c.neutralSite?'Neutral site':side.homeAway==='away'?'Away':side.homeAway==='home'?'Home':'Site unconfirmed',
         live:status.state==='in',final:status.completed||status.state==='post',status:status.description||'',networks,
-        venue:v.fullName||'',city:[addr.city,addr.state||addr.country].filter(Boolean).join(', '),
+        venue:v.fullName||'',venuePoint:Number.isFinite(v.latitude)&&Number.isFinite(v.longitude)&&Math.abs(v.latitude)<=90&&Math.abs(v.longitude)<=180?[v.latitude,v.longitude]:null,city:[addr.city,addr.state||addr.country].filter(Boolean).join(', '),
         source:(event.links||[]).find(x=>x.href?.startsWith('https://www.espn.com/'))?.href||''}];
     }).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
   }
@@ -52,6 +52,7 @@
     const params=new URLSearchParams({team,view,match:game.name,kickoff:game.date});
     if(!game.timeKnown)params.set('tbd','1');
     if(game.venue)params.set('ground',[game.venue,game.city].filter(Boolean).join(', '));
+    if(game.venue && game.venuePoint)params.set('arenaCenter',game.venuePoint.join(','));
     return '/?'+params.toString();
   }
   const api={activityUrl,load,readGames,when,mapLink,source,arkansasHomes};

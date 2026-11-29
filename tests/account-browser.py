@@ -129,6 +129,7 @@ def member(browser,name,denied=False):
             'competitors':[{'team':{'id':'8'},'homeAway':'away'}],
             'venue':{'fullName':'Rupp Arena','address':{'city':'Lexington','state':'KY'}},
             'broadcasts':[{'media':{'shortName':'ESPN'}}], 'status':{'type':{'state':'pre'}}}]}
+        page.route('https://photon.komoot.io/api/**',lambda r:r.fulfill(json={'features':[{'properties':{'name':'Rupp Arena','city':'Lexington','state':'KY','country':'United States'},'geometry':{'coordinates':[-84.502,38.049]}}]}))
         page.route('**/mens-college-basketball/teams/8/schedule*',lambda r:r.fulfill(json={'team':{'id':'8'},'events':[fixture,dict(fixture,id='test-game-2',name='Second game')]}))
         page.locator('#menuToggle').click()
         page.locator('nav [data-view="schedule"]').click()
@@ -152,17 +153,34 @@ def member(browser,name,denied=False):
             page.locator('#fixtureList').get_by_role('link',name=label,exact=True).first.click()
             assert page.locator('#'+view+'EventSlot #eventHeading').inner_text()=='Find a '+kind.lower()
             assert 'Arkansas at Kentucky' in page.locator('#gameContext').inner_text()
-            page.locator('#hostGathering').click()
+            if view=='tailgate':
+                planner=page.locator('#gamePinPlanner')
+                planner.get_by_text('Map centered on',exact=False).wait_for()
+                planner.get_by_role('button',name='Drop pin at map center').click()
+                page.locator('#createAtPin').click()
+                assert page.locator('#gatheringForm [name="place"]').input_value().startswith('Rupp Arena')
+                assert page.locator('#eventStreetField').is_hidden()
+            else:
+                page.locator('#hostGathering').click()
             assert page.locator('#gatheringForm [name="kind"]').input_value()==kind
             assert page.locator('#gatheringForm [name="title"]').input_value()==kind+' for Arkansas at Kentucky'
             assert page.locator('#gatheringForm [name="starts_at"]').input_value()
             form=page.locator('#gatheringForm')
             form.locator('[name="place"]').fill('Game day test venue')
-            form.locator('[name="address"]').fill('100 Test Street, Lexington')
+            if view=='watch':
+                form.locator('[name="address"]').fill('100 Test Street, Lexington')
+            else:
+                ctx.grant_permissions(['geolocation']);ctx.set_geolocation({'latitude':38.05,'longitude':-84.51})
+                form.get_by_role('button',name='Use my location now').click()
+                form.get_by_text('Pin set at your location',exact=False).wait_for()
             form.locator('button[type=submit]').click()
             page.locator('#gatheringList h3').get_by_text(kind+' for Arkansas at Kentucky',exact=True).wait_for()
             assert page.locator('#gatheringList article').count()==1
             assert events[-1]['kind']==kind
+            if view=='tailgate':
+                assert events[-1]['address']=='38.050000,-84.510000'
+                assert 'walking' in page.locator('#gatheringList').get_by_role('link',name='Directions',exact=True).get_attribute('href')
+                assert '38.050000%2C-84.510000' in page.locator('#gatheringList').get_by_role('link',name='Directions',exact=True).get_attribute('href')
             page.go_back()
         events.clear()
         page.locator('#menuToggle').click()

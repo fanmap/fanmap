@@ -21,12 +21,13 @@
 <link rel="stylesheet" href="/assets/access.css?v=mobile-flow1">
 <script defer src="/assets/sponsors.js"></script>
 <script defer src="/assets/access-config.js?v=authfix2"></script>
-<script defer src="/assets/access.js?v=intros1"></script>
+<script defer src="/assets/access.js?v=arena1"></script>
 <script defer src="/assets/nearby.js"></script>
-<script defer src="/assets/schedule-data.js?v=events2"></script>
-<script defer src="/assets/schedule-view.js?v=events2"></script>
+<script defer src="/assets/schedule-data.js?v=arena1"></script>
+<script defer src="/assets/schedule-view.js?v=arena1"></script>
 <script defer src="/assets/local-network.js?v=intros1"></script>
-<script defer src="/assets/gatherings.js?v=teams3"></script>
+<script defer src="/assets/arena-planner.js"></script>
+<script defer src="/assets/gatherings.js?v=arena1"></script>
 </head>
 <body>
 <a class="skip" href="#publicHome">Skip to content</a>
@@ -130,7 +131,7 @@
     </div>
   </section>
   <section id="tailgateView" aria-label="Stadium-area tailgating" hidden>
-    <div id="tailgateEventSlot"></div><div id="tailgateScheduleSlot"></div>
+    <div id="tailgateEventSlot"></div><section id="gamePinArea" hidden><h2 id="gamePinHeading">Game venue</h2><div id="gamePinPlanner"></div><button id="createAtPin" class="button" disabled>Create a tailgate at this pin</button></section><div id="tailgateScheduleSlot"></div>
     <div id="homePinWorkspace"><div class="tailgate-toolbar"><div><h2 id="stadiumName">Your home stadium</h2><p class="muted" id="stadiumNote"></p></div><div class="actions"><button id="recenter" class="button secondary">Back to stadium</button><button id="useLocation" class="button secondary">Use my location</button><button id="newPin" class="button">Drop a pin</button></div></div>
     <div class="tailgate-layout"><div><div id="tailgateMap" role="region" aria-label="Interactive stadium-area satellite map" tabindex="0"></div><p class="quiet map-help" id="mapHelp">Tap the map to place a meeting point, or use “Drop a pin” at the center of the map. This does not reserve a space or establish permission to tailgate.</p></div><aside><div class="section-heading"><h2>Your meeting points</h2><span class="quiet">Saved to your account</span></div><div id="pinList"></div></aside></div></div>
   </section>
@@ -139,7 +140,7 @@
 </main>
 <dialog id="gatheringDialog" aria-labelledby="gatheringTitle"><div class="dialog-heading"><h2 id="gatheringTitle">Create an event</h2><button class="close" id="closeGathering" aria-label="Close">×</button></div>
 <form id="gatheringForm"><p>Invite fans with your event link. Your event appears in team and local listings once three verified members RSVP Going.</p><label>Event title<input name="title" required minlength="2" maxlength="100"></label><label>Type<select name="kind"><option>Watch party</option><option>Tailgate</option><option>Alumni gathering</option></select></label>
-<label>Start time in your time zone<input type="datetime-local" name="starts_at" required></label><label>Public meeting place<input name="place" required minlength="2" maxlength="150"></label><label>Street address and city<input name="address" required minlength="3" maxlength="240"></label><label>Game-day details<textarea name="details" maxlength="1000"></textarea></label><p id="gatheringError" role="status"></p><button class="button" type="submit">Save event</button></form></dialog>
+<label>Start time in your time zone<input type="datetime-local" name="starts_at" required></label><label>Public meeting place<input name="place" required minlength="2" maxlength="150"></label><div id="eventPinPlanner" hidden></div><label id="eventStreetField">Street address and city<input name="address" required minlength="3" maxlength="240"></label><label>Game-day details<textarea name="details" maxlength="1000"></textarea></label><p id="gatheringError" role="status"></p><button class="button" type="submit">Save event</button></form></dialog>
 <dialog id="teamDialog" aria-labelledby="teamDialogTitle">
   <div class="dialog-heading"><div><p class="eyebrow">FIND YOUR FANHOOD</p><h2 id="teamDialogTitle">Browse teams</h2></div><button class="close" data-close="teamDialog" aria-label="Close team selection">×</button></div>
   <p class="muted">Open any team to explore. Use My teams on its home page to follow, replace, or remove a team.</p>

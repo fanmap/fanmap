@@ -4,6 +4,40 @@
   const section=$('gatherings'), list=$('gatheringList'), form=$('gatheringForm');
   let selected='', loaded='', generation=0, draftId='', editing=false;
   let kind='',game=null,shareAfterCreate=false;
+  let pagePlanner,formPlanner,pagePin=null,pageVenue='',pageCenter=null,plannerKey='',formPoint=null,initialEvent=null;
+  function storedPoint(address){
+    if(!/^-?\d+(?:\.\d+)?,\s*-?\d+(?:\.\d+)?$/.test(address||''))return null;
+    const p=address.split(',').map(Number);return Math.abs(p[0])<=90&&Math.abs(p[1])<=180?p:null;
+  }
+  function setupFormPlanner(){
+    formPlanner?.destroy();formPlanner=null;
+    const tail=form.elements.kind.value==='Tailgate';
+    $('eventPinPlanner').hidden=!tail;$('eventStreetField').hidden=tail;form.elements.address.required=!tail;
+    if(!tail){if(storedPoint(form.elements.address.value))form.elements.address.value='';formPoint=null;return;}
+    const home=window.FANMAP_TEAM_STADIUMS?.[selected];
+    const preset=initialEvent?initialEvent.place:(pageVenue||(game?game.ground:home?.name)||'');
+    let lastVenue=preset;
+    const original=storedPoint(initialEvent?.address);
+    if(!form.elements.place.value)form.elements.place.value=preset.slice(0,150);
+    formPoint=initialEvent?original:pagePin;
+    formPlanner=window.FanArenaPlanner.mount($('eventPinPlanner'),{team:selected,ground:preset,centerHint:!initialEvent && preset===pageVenue?pageCenter:null,point:formPoint,
+      onPick:(p,name)=>{formPoint=p;if(!form.elements.place.value||form.elements.place.value===lastVenue.slice(0,150))form.elements.place.value=(name||'Tailgate meeting pin').slice(0,150);lastVenue=name||'Tailgate meeting pin';}});
+  }
+  function showGamePlanner(view,team,params){
+    const ground=params.get('ground')?.slice(0,250)||'';
+    const active=view==='tailgate' && team && (ground||params.has('match'));
+    $('gamePinArea').hidden=!active;$('homePinWorkspace').style.display=active?'none':'';
+    const key=active?JSON.stringify([team,ground,params.get('match'),params.get('kickoff')]):'';
+    if(plannerKey===key)return;
+    plannerKey=key;pagePlanner?.destroy();pagePlanner=null;pagePin=null;pageVenue=ground;pageCenter=storedPoint(params.get('arenaCenter'));$('createAtPin').disabled=true;
+    if(active){
+      $('gamePinHeading').textContent=ground||'Choose the game venue';
+      pagePlanner=window.FanArenaPlanner.mount($('gamePinPlanner'),{team,ground,centerHint:pageCenter,onPick:(p,name)=>{pagePin=p;if(name!==ground)pageCenter=null;pageVenue=name;$('createAtPin').disabled=!p;}});
+    }
+  }
+  $('createAtPin').onclick=()=>openForm();
+  form.elements.kind.onchange=setupFormPlanner;
+  $('gatheringDialog').addEventListener('close',()=>{formPlanner?.destroy();formPlanner=null;});
   function node(tag,text) {
     const el=document.createElement(tag);el.textContent=text;return el;
   }
@@ -17,7 +51,7 @@
     finally{control.disabled=false;}
   }
   function openForm(event) {
-    shareAfterCreate=false;form.reset();editing=!!event;draftId=event?.id || crypto.randomUUID();
+    initialEvent=event||null;shareAfterCreate=false;form.reset();editing=!!event;draftId=event?.id || crypto.randomUUID();
     const type=event?.kind || kind;
     form.elements.kind.disabled=!!kind && !editing;
     $('gatheringTitle').textContent=editing?'Edit '+type.toLowerCase():kind?'Create a '+kind.toLowerCase():'Create an event';
@@ -35,7 +69,7 @@
       const date=new Date(event.starts_at);
       form.elements.starts_at.value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
     }
-    $('gatheringError').textContent='';$('gatheringDialog').showModal();
+    $('gatheringError').textContent='';$('gatheringDialog').showModal();setupFormPlanner();
   }
   function card(e) {
     const el=node('article','');el.className='venue-card';el.id='gathering-'+e.id;
@@ -57,6 +91,8 @@
     const route='https://www.google.com/maps/dir/?api=1&travelmode='+(walk?'walking':'driving')+'&destination='+encodeURIComponent(e.address);
     sms.href='sms:'+(/iPad|iPhone|iPod/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(e.title+' · '+e.place+' · '+new Date(e.starts_at).toLocaleString()+'\n'+(walk?'Walking':'Driving')+' directions: '+route+'\n'+invite.href);actions.append(sms);
     const directions=node('a','Directions');directions.className=sms.className;directions.target='_blank';directions.rel='noopener noreferrer';directions.href=route;actions.append(directions);
+    const pin=walk && storedPoint(e.address);
+    if(pin){const save=button('Save offline pin map',()=>window.downloadEventPin({name:e.title,note:e.place,lat:pin[0],lng:pin[1]},save));actions.append(save);}
     actions.append(button('Share '+e.kind.toLowerCase(),()=>window.showFanShare(e.title,invite.href,'Join us at '+e.place+' for '+e.title+'.',(walk?'Walking':'Driving')+' directions: '+route)));
     if(e.hosting){
       actions.append(button('Share with local fans',async()=>{
@@ -90,6 +126,7 @@
     }catch(e){if(current===generation)$('gatheringStatus').textContent=e.message;}
   }
   window.showFanGatherings=(team,view,params)=>{
+    showGamePlanner(view,team,params);
     const visible=team && ['home','watch','tailgate'].includes(view);
     section.hidden=!visible;
     if(!visible){generation++;loaded='';return;}
@@ -118,7 +155,12 @@
   form.onsubmit=async ev=>{
     ev.preventDefault();const submit=form.querySelector('button[type=submit]');submit.disabled=true;
     try{
-      const event=Object.fromEntries(new FormData(form));event.kind=form.elements.kind.value;event.id=draftId;event.team=selected;event.starts_at=new Date(event.starts_at).toISOString();
+      const event=Object.fromEntries(new FormData(form));event.kind=form.elements.kind.value;if(event.kind==='Tailgate'){
+        if(formPoint)event.address=formPoint.map(x=>x.toFixed(6)).join(',');
+        else if(initialEvent?.kind==='Tailgate' && !storedPoint(initialEvent.address))event.address=initialEvent.address;
+        else throw Error('Tap the map to place your meeting pin, or use your current location.');
+      }
+      event.id=draftId;event.team=selected;event.starts_at=new Date(event.starts_at).toISOString();
       await window.FANMAP_ACCESS.request(editing?'edit-gathering':'publish-gathering',{event});
       $('gatheringDialog').close();
       let notice='';

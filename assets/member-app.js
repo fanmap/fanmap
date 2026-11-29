@@ -180,7 +180,7 @@
     const failure=()=>{ $('nearbyToggle').disabled=false;$('nearbyStatus').textContent='Location unavailable. Search by city or venue.'; };
     if(!navigator.geolocation){failure();return;}
     $('nearbyToggle').disabled=true;$('nearbyStatus').textContent='Finding your location…';
-    navigator.geolocation.getCurrentPosition(position=>{ $('nearbyToggle').disabled=false;updateNearby(position.coords); },failure,{enableHighAccuracy:false,timeout:12000,maximumAge:300000});
+    navigator.geolocation.getCurrentPosition(position=>{ $('nearbyToggle').disabled=false;updateNearby(position.coords); },failure,{enableHighAccuracy:false,timeout:12000,maximumAge:0});
   }
   function renderVenues() {
     if(!teamKey){$('resultCount').textContent='Start with your team';$('venueList').innerHTML='<div class="empty"><h3>Your people are out there.</h3><p>Choose your team to explore watch-party venues and fan clubs.</p><button class="button" data-action="choose-team">Choose your team</button></div>';$('showMore').hidden=true;return;}
@@ -315,6 +315,7 @@
     const s=currentStadium();const center=validCoordinates([lat,lng])?[lat,lng]:map?[map.getCenter().lat,map.getCenter().lng]:s?s.start:null;
     $('pinForm').reset();$('pinLat').value=center?center[0].toFixed(6):'';$('pinLng').value=center?center[1].toFixed(6):'';$('pinError').textContent='';$('pinDialog').showModal();
   }
+  root.downloadEventPin=(pin,b)=>downloadPinMap(pin,b);
   async function downloadPinMap(pin, button) {
     const label = button.textContent;
     button.disabled = true;
@@ -524,7 +525,7 @@
     $('pageSubtitle').textContent=view==='home'?'Watch parties. Tailgates. Tickets. Team gear. Your people.':view==='fans'?'Meet local fans of '+(t?.display||'your team')+' and make a game-day plan.':view==='shop'?'Shop gear or find a seat for game day.':view==='give'?'Giving and community links for your team.':view==='schedule'?'Find your game, venue and broadcast.':view==='news'?'The latest team story from each available outlet.':view==='tailgate'?'Your stadium. Your meeting point. One text to your crew.':view==='saved'?'Your watch-party places and tailgate pins, ready for game day.':'Find watch-party venues and fan clubs. Never watch alone.';
     if(['home','give','shop','news','schedule','fans'].includes(view)){renderHome();$('teamNews').hidden=!teamKey || !['home','news'].includes(view);$('gatherings').hidden=!teamKey || view!=='home';}
     if(view==='watch'){renderNetwork('watchNetworkMap','watch');renderVenues();if(selectedVenue)showVenue(selectedVenue,false);else clearDetail();}
-    if(view==='tailgate')renderTailgate();if(view==='saved')renderSaved();
+    if(view==='tailgate' && !new URL(location.href).searchParams.has('ground'))renderTailgate();if(view==='saved')renderSaved();
     root.showLocalNetwork(['home','fans'].includes(view)?teamKey:'',t?.display,view);
     root.showFanGatherings(teamKey,view,new URL(location.href).searchParams);
     window.showGameSchedule(teamKey,t,view);

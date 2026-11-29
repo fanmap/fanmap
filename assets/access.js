@@ -136,7 +136,7 @@
       if ($('authDialog').open) $('authDialog').close();
       await script('/assets/vendor/leaflet.js?v=accounts1');
       if (!active || mine !== generation) return;
-      await script('/assets/member-app.js?v=intros1');
+      await script('/assets/member-app.js?v=arena1');
     } catch (error) {
       closeMembers(); openAuth('signin'); status(error.message || 'Sign-in is unavailable. Please try again.');
     } finally { opening=false; }
@@ -180,7 +180,7 @@
     const b=event.target.closest('button');if(!b)return;
     if (b.dataset.provider && client) {
       const invite=new URLSearchParams();
-      for(const key of ['team','view','venue','event','share','match','kickoff','tbd','ground']) {
+      for(const key of ['team','view','venue','event','share','match','kickoff','tbd','ground','arenaCenter']) {
         const value=new URL(location.href).searchParams.get(key);
         if(value)invite.set(key,value);
       }

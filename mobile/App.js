@@ -100,9 +100,12 @@ export default function App() {
     }
     return ()=>{current=false;};
   },[team,!!data,refresh]);
-  async function shareInvite(title, params) {
+  function eventDirections(event){
+    return 'https://www.google.com/maps/dir/?api=1&travelmode='+(event.kind==='Tailgate'?'walking':'driving')+'&destination='+encodeURIComponent(event.address);
+  }
+  async function shareInvite(title, params, route='') {
     const query=Object.entries({team,...params}).map(([key,value])=>key+'='+encodeURIComponent(value)).join('&');
-    try {await Share.share({message:title+' · https://fanmap.com/?'+query});}
+    try {await Share.share({message:title+' · https://fanmap.com/?'+query+(route?'\n'+route:'')});}
     catch {setMessage('Your device could not open sharing. Please try again.');}
   }
   async function respond(id,choice){
@@ -154,7 +157,8 @@ export default function App() {
       {events.map(event=><View style={styles.row} key={event.id}><Text style={styles.name}>{event.title}</Text>
       <Text style={styles.detail}>{new Date(event.starts_at).toLocaleString()} · {event.place}</Text><Text style={styles.detail}>{event.address}</Text>
       {event.cancelled?<Text style={styles.detail}>Cancelled by host</Text>:<><Text style={styles.detail}>{event.going} going</Text>{event.listed===false && <Text style={styles.detail}>Invite-only · {3-event.going} more Going to list this event.</Text>}
-      <Button title={'Share '+event.kind.toLowerCase()} onPress={()=>shareInvite(event.title,{event:event.id})}/>
+      <Button title={event.kind==='Tailgate'?'Walking directions':'Driving directions'} onPress={()=>Linking.openURL(eventDirections(event)).catch(()=>setMessage('Directions could not open.'))}/>
+      <Button title={'Share '+event.kind.toLowerCase()} onPress={()=>shareInvite(event.title,{event:event.id},eventDirections(event))}/>
       {['Going','Interested','Not going'].map(choice=><Button key={choice} disabled={saving} title={(event.response===choice?'✓ ':'')+choice} onPress={()=>respond(event.id,choice)}/>)}</>}</View>)}
       <Text style={styles.name}>Watch-party places</Text></View> : null} keyboardShouldPersistTaps="handled" keyExtractor={item=>item.key || item.id} ListEmptyComponent={<Text style={styles.detail}>No matching listings.</Text>} renderItem={({item})=>
         selected ? <View style={styles.row}><Text style={styles.name}>{item.venue || item.name}</Text><Text style={styles.detail}>{[item.addr,item.city].filter(Boolean).join(', ')}</Text>
