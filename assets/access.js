@@ -5,7 +5,7 @@
   const cfg = window.FANMAP_ACCESS_CONFIG || {};
   const configured = cfg.enabled === true && /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(cfg.url || '') && typeof cfg.publishableKey === 'string' && cfg.publishableKey.length > 20;
   let client, user, opening = false, active = false, generation = 0, mode = 'signup';
-  let initialState = {}, writeQueue = Promise.resolve();
+  let stateRevision=null, initialState = {}, writeQueue = Promise.resolve();
   const authStorageKey = 'fanmap.auth.v1';
   // Earlier guest releases stored coordinates in browser storage. They are not accounts.
   try {
@@ -102,7 +102,7 @@
       const bootstrap=await request('bootstrap', share ? {share} : {});
       if (mine !== generation || !bootstrap.payload?.teams || !bootstrap.payload?.colors || !bootstrap.payload?.stadiums) throw new Error('Member access could not be confirmed.');
       const p=bootstrap.payload;
-      initialState=bootstrap.state || {};
+      initialState=bootstrap.state || {}; stateRevision=bootstrap.revision ?? null;
       window.FANMAP_PRIVATE_DATA=p;
       window.FANMAP_TEAM_COLORS=p.colors; window.FANMAP_TEAM_STADIUMS=p.stadiums; window.FANMAP_AFFILIATES=p.affiliates || {};
       window.FANMAP_SHARED_PIN=bootstrap.sharedPin || null;
@@ -130,7 +130,10 @@
     },
     saveState(snapshot) {
       const copy=structuredClone(snapshot);
-      const work=writeQueue.catch(()=>{}).then(()=>request('save-state',{state:copy}));
+      const work=writeQueue.catch(()=>{}).then(async()=>{
+        const result=await request('save-state',{state:copy,revision:stateRevision});
+        stateRevision=result.revision;
+      });
       writeQueue=work; return work;
     },
     async createShare(pin) {

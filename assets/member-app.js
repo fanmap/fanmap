@@ -74,8 +74,8 @@
     const revision=++saveRevision;
     root.FANMAP_ACCESS.saveState(state).then(()=>{
       if(revision===saveRevision){storageOK=true;$('storageWarning').hidden=true;toast('Saved to your account.');}
-    }).catch(()=>{
-      if(revision===saveRevision){storageOK=false;$('storageWarning').hidden=false;toast('Account sync failed. Changes remain in this session only.');}
+    }).catch(error=>{
+      if(revision===saveRevision){storageOK=false;$('storageWarning').hidden=false;toast(error.message || 'Account sync failed. Changes remain in this session only.');}
     });
     return true;
   }
@@ -251,7 +251,29 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
+  function deviceSaves() {
+    try { return JSON.parse(localStorage.getItem('fanmap.legacy.backup.v1')) || {}; }
+    catch { return {}; }
+  }
+  function pendingImports() {
+    const earlier=deviceSaves();
+    const places=(Array.isArray(earlier.saved)?earlier.saved:[]).filter(s=>s && findVenue(s.teamKey,s.id) && !isSaved(s.teamKey,s.id));
+    const pins=(Array.isArray(earlier.pins)?earlier.pins:[]).map(p=>cleanPin(p,teams)).filter(p=>p && !state.pins.some(existing=>existing.id===p.id));
+    return {places,pins};
+  }
+  async function importDevice() {
+    const {places,pins}=pendingImports();
+    if (!places.length && !pins.length) return;
+    if (state.saved.length+places.length>500 || state.pins.length+pins.length>100) {
+      toast('There is not enough space. Remove a saved item before importing.'); return;
+    }
+    if (!confirm('Add '+places.length+' saved places and '+pins.length+' tailgate pins from this browser to your signed-in account?')) return;
+    state.saved.push(...places);state.pins.push(...pins);
+    persist(); renderSaved();
+  }
   function renderSaved() {
+    const pending=pendingImports();
+    $('importDevice').hidden=!pending.places.length && !pending.pins.length;
     const places = savedPlaces();
     $('downloadGuide').disabled = !places.length && !state.pins.length;
     $('savedVenues').innerHTML=places.map(({s,v})=>card(v,s.teamKey)).join('')||'<div class="empty">Tap the star on a watch-party place to save it here.</div>';
@@ -380,6 +402,7 @@
       if(action==='refresh-news')renderNews(true);
       if(action==='save')saveVenue(key,id);
       if(action==='download-guide')downloadGuide();
+      if(action==='import-device')importDevice();
       if(action==='share-venue')shareVenue(key,id);
       if(action==='close-detail'){selectedVenue='';clearDetail();renderVenues();navigate();}
       if(action==='venue'){if(!findVenue(key,id))return;teamKey=key;view='watch';state.teamKey=key;persist();selectedVenue=id;render();navigate();showVenue(id);}

@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import {StatusBar} from 'react-native';
-import {register, restore, signIn, signOut, headlines} from './api';
+import {register, restore, signIn, signOut, headlines, saveMemberState} from './api';
 
 function Button({title, onPress, disabled}) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={styles.button}><Text style={styles.buttonText}>{title}</Text></Pressable>;
@@ -12,6 +12,7 @@ function Field({label, ...props}) {
 export default function App() {
   const [data,setData] = useState(null), [busy,setBusy] = useState(true), [message,setMessage] = useState('');
   const [signup,setSignup] = useState(false), [email,setEmail] = useState(''), [password,setPassword] = useState(''), [name,setName] = useState('');
+  const [saving,setSaving]=useState(false);
   const [team,setTeam] = useState(''), [search,setSearch] = useState('');
   function showMember(result) {
     setData(result); setTeam(result?.state?.teamKey || ''); setSearch('');
@@ -38,6 +39,35 @@ export default function App() {
     }
     return ()=>{current=false;};
   },[selected]);
+  async function saveChange(next) {
+    if (saving) return;
+    setSaving(true);setMessage('');
+    try {
+      const saved=await saveMemberState(next,data.revision);
+      setData({...data,state:next,revision:saved.revision});
+    } catch(e) {
+      if ([401,409].includes(e.status)) {
+        try {
+          const latest=await restore();
+          if (!latest) showMember(null); else setData(latest);
+          setMessage('Your account was refreshed. Check your selections and try again.');
+        } catch(err) {setMessage(err.message);}
+      } else setMessage(e.message);
+    } finally {setSaving(false);}
+  }
+  function followTeam() {
+    const picks=data.state?.myTeams || {};
+    const sport=c=>['NFL','College'].includes(c)?'Football':c;
+    if (!Object.values(picks).includes(team) && (Object.keys(picks).length>=3 || Object.keys(picks).some(c=>sport(c)===sport(selected.category)))) {
+      setMessage('Choose up to three teams from different sports. College football and the NFL share one slot.'); return;
+    }
+    saveChange({...data.state,teamKey:team,myTeams:{...picks,[selected.category]:team}});
+  }
+  function toggleVenue(id) {
+    const places=data.state?.saved || [];
+    const match=v=>v.id===id && v.teamKey===team;
+    saveChange({...data.state,saved:places.some(match)?places.filter(v=>!match(v)):[...places,{id,teamKey:team}]});
+  }
   const query = search.toLowerCase().trim();
   const rows = selected ? selected.chapters.filter(v => [v.venue,v.name,v.addr,v.city].join(' ').toLowerCase().includes(query)) :
     Object.values(teams).filter(t => [t.display,t.league,t.category].join(' ').toLowerCase().includes(query));
@@ -52,6 +82,7 @@ export default function App() {
       <Text accessibilityLiveRegion="polite" style={styles.detail}>{message}</Text></ScrollView> :
       <><Text style={styles.title}>{selected?.display || 'Find your team'}</Text>
       <Text style={styles.detail}>{selected?'Watch-party places and fan clubs. Confirm game-day details with the host.':'Search the member directory by team, sport, or league.'}</Text>
+      {selected && data.state?.teamKey!==team && <Button disabled={saving} title="Set as my primary team" onPress={followTeam}/>}
       {selected && <Button title="Browse other teams" onPress={()=>{setTeam('');setSearch('');}}/>}
       <Field label={selected?'Search city or venue':'Search teams'} value={search} onChangeText={setSearch}/>
       <FlatList data={rows} ListHeaderComponent={selected && !search ? <View><Text style={styles.name}>Team news</Text>
@@ -59,10 +90,11 @@ export default function App() {
       {news.map(article=><Pressable accessibilityRole="link" key={article.link} style={styles.row} onPress={()=>Linking.openURL(article.link).catch(()=>setMessage('Story could not open.'))}><Text style={styles.detail}>{article.publisher}</Text><Text style={styles.name}>{article.title}</Text></Pressable>)}
       <Text style={styles.name}>Watch-party places</Text></View> : null} keyboardShouldPersistTaps="handled" keyExtractor={item=>item.key || item.id} ListEmptyComponent={<Text style={styles.detail}>No matching listings.</Text>} renderItem={({item})=>
         selected ? <View style={styles.row}><Text style={styles.name}>{item.venue || item.name}</Text><Text style={styles.detail}>{[item.addr,item.city].filter(Boolean).join(', ')}</Text>
+        <Button disabled={saving} title={(data.state?.saved||[]).some(v=>v.teamKey===team && v.id===item.id)?'Remove saved place':'Save place'} onPress={()=>toggleVenue(item.id)}/>
         {!!item.addr && <Button title="Directions" onPress={()=>Linking.openURL('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent([item.addr,item.city].filter(Boolean).join(', '))).catch(()=>setMessage('Directions could not open.'))}/>}</View> :
         <Pressable accessibilityRole="button" style={styles.row} onPress={()=>{setTeam(item.key);setSearch('');}}><Text style={styles.name}>{item.display}</Text><Text style={styles.detail}>{item.category} · {item.league}</Text></Pressable>}/>
       {!!message && <Text style={styles.detail}>{message}</Text>}
-      <Button title="Sign out" onPress={async()=>{try{await signOut();showMember(null);setMessage('');}catch{setMessage('Sign-out failed. Try again.');}}}/></>}
+      <Button disabled={saving} title="Sign out" onPress={async()=>{try{await signOut();showMember(null);setMessage('');}catch{setMessage('Sign-out failed. Try again.');}}}/></>}
   </KeyboardAvoidingView></SafeAreaView>;
 }
 const styles=StyleSheet.create({

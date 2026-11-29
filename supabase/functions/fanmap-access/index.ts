@@ -30,12 +30,18 @@ Deno.serve(createHandler({
   },
   readPayload,
   async readState(uid: string) {
-    const {data,error} = await admin.from('fanmap_member_state').select('state').eq('user_id',uid).maybeSingle();
-    if(error)throw error;return data?.state || {};
+    const {data,error} = await admin.from('fanmap_member_state').select('state,updated_at').eq('user_id',uid).maybeSingle();
+    if(error)throw error;return {state:data?.state || {}, revision:data?.updated_at ?? null};
   },
-  async saveState(uid: string,state: object) {
-    const {error} = await admin.from('fanmap_member_state').upsert({user_id:uid,state,updated_at:new Date().toISOString()});
+  async saveState(uid: string,state: object,expected: string|null) {
+    const table=admin.from('fanmap_member_state');
+    const next=new Date(Math.max(Date.now(),expected ? Date.parse(expected)+1 : 0)).toISOString();
+    const write=expected===null ? table.insert({user_id:uid,state,updated_at:next}) :
+      table.update({state,updated_at:next}).eq('user_id',uid).eq('updated_at',expected);
+    const {data,error}=await write.select('updated_at').maybeSingle();
+    if(error?.code==='23505')return null;
     if(error)throw error;
+    return data?.updated_at ?? null;
   },
   async readShare(id: string) {
     const {data,error} = await admin.from('fanmap_member_shares').select('pin').eq('id',id).is('revoked_at',null).gt('expires_at',new Date().toISOString()).maybeSingle();

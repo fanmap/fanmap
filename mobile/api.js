@@ -54,3 +54,7 @@ export async function headlines(team) {
   if (!response.ok) throw new Error('Headlines could not load.');
   return (await response.json()).articles;
 }
+
+export async function saveMemberState(state, revision) {
+  return request('/functions/v1/fanmap-access',{action:'save-state',state,revision:revision ?? null},accessToken);
+}

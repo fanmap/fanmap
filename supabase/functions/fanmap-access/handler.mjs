@@ -52,11 +52,14 @@ export function createHandler(services, allowedOrigins=['https://fanmap.com','ht
           sharedPin=await services.readShare(body.share);
           if(!sharedPin)return reply({error:'This meeting link is no longer available.'},404);
         }
-        return reply({payload,state:await services.readState(user.id),sharedPin});
+        return reply({payload,...await services.readState(user.id),sharedPin});
       }
       if(body.action==='save-state') {
         let state;try{state=cleanState(body.state,payload.teams);}catch(e){return reply({error:e.message},400);}
-        await services.saveState(user.id,state);return reply({saved:true});
+        if(body.revision!==null && (typeof body.revision!=='string' || !Number.isFinite(Date.parse(body.revision))))return reply({error:'Refresh your account before saving.'},409);
+        const revision=await services.saveState(user.id,state,body.revision);
+        if(!revision)return reply({error:'Your account changed on another device. Reload before saving.'},409);
+        return reply({saved:true,revision});
       }
       let pin;try{pin=cleanPin(body.pin,payload.teams);}catch(e){return reply({error:e.message},400);}
       return reply({id:await services.createShare(user.id,pin)},201);
