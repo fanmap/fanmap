@@ -470,6 +470,28 @@
     }
     $('supportLinks').innerHTML=links||'<div class="empty"><p>Choose a team to see its available community and support links.</p><button class="button" data-action="choose-team">Choose your team</button></div>';
   }
+  function renderSponsor() {
+    const slot=$('pageSponsor');
+    slot.hidden=true;slot.replaceChildren();
+    if(!teamKey)return;
+    const today=new Date().toISOString().slice(0,10);
+    const entries=(root.FANMAP_SPONSORS||[]).filter(entry=>
+      ['paid','complimentary'].includes(entry.kind) && entry.name && /^https:\/\//.test(safeURL(entry.url)) &&
+      entry.pages?.includes(view) && (view!=='home' || !entry.homeMap || entry.homeMap===networkKind) && (!entry.starts || entry.starts<=today) && (!entry.ends || today<=entry.ends));
+    const partner=entries.find(e=>e.team===teamKey)||entries.find(e=>e.team==='*');
+    if(!partner)return;
+    const anchors={home:'networkCaption',watch:'watchNetworkMap',tailgate:'mapHelp',news:'newsArticles',shop:'homeEssentials',give:'supportLinks',saved:'downloadGuide'};
+    const anchor=$(anchors[view]);if(!anchor)return;
+    anchor.after(slot);
+    const label=partner.kind==='paid'?'Sponsored':'Community spotlight · complimentary placement';
+    const photo=typeof partner.image==='string' && partner.image.startsWith('/assets/brand/')?partner.image:safeURL(partner.image);
+    slot.innerHTML='<a class="partner-banner" target="_blank" rel="noopener noreferrer sponsored" href="'+esc(safeURL(partner.url))+'">'+
+      (photo?'<img alt="" loading="lazy" src="'+esc(photo)+'">':'')+
+      '<span><small>'+label+'</small><strong>'+esc(partner.name)+(partner.city?' · '+esc(partner.city):'')+'</strong>'+
+      (partner.copy?'<span>'+esc(partner.copy)+'</span>':'')+'</span><b>'+esc(partner.cta||'Visit website')+' ↗</b></a>';
+    const image=slot.querySelector('img');if(image)image.onerror=()=>image.remove();
+    slot.hidden=false;
+  }
   function render() {
     setTheme();
     document.querySelectorAll('[data-view]').forEach(b=>{const on=b.dataset.view===view;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
@@ -482,6 +504,7 @@
     if(['home','give','shop','news'].includes(view)){renderHome();$('teamNews').hidden=!teamKey || !['home','news'].includes(view);$('gatherings').hidden=!teamKey || view!=='home';}
     if(view==='watch'){renderNetwork('watchNetworkMap','watch');renderVenues();if(selectedVenue)showVenue(selectedVenue,false);else clearDetail();}
     if(view==='tailgate')renderTailgate();if(view==='saved')renderSaved();
+    renderSponsor();
   }
   function info(privacy) {
     $('infoTitle').textContent=privacy?'Your information. Your control.':'A better game-day plan.';
@@ -516,7 +539,7 @@
       const b=e.target.closest('button');if(!b)return;
       if(b.dataset.close){$(b.dataset.close).close();return;}
       if(b.dataset.team){selectTeam(b.dataset.team);return;}
-      if(b.dataset.network){networkKind=b.dataset.network;renderNetwork('networkMap',networkKind);return;}
+      if(b.dataset.network){networkKind=b.dataset.network;renderNetwork('networkMap',networkKind);renderSponsor();return;}
       if(b.dataset.view){view=b.dataset.view;navigate();render();return;}
       const action=b.dataset.action,key=b.dataset.key,id=b.dataset.id;
       if(action==='choose-team')openTeams();

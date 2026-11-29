@@ -105,6 +105,18 @@ def member(browser,name,denied=False):
         page.wait_for_selector('#teamDialog[open]');page.locator('#teamSearch').fill('Arkansas');page.locator('#teamResults [data-team="arkansas"]').click()
         page.wait_for_selector('#main:not([hidden])')
         page.wait_for_selector('#networkMap.leaflet-container')
+        assert 'Farrell' in page.locator('#pageSponsor').inner_text()
+        page.locator('[data-network="tailgate"]').click()
+        assert page.locator('#pageSponsor a').get_attribute('href')=='https://sassysbbq.co/'
+        page.locator('#pageSponsor img').scroll_into_view_if_needed()
+        page.wait_for_function("document.querySelector('#pageSponsor img')?.naturalWidth > 0")
+        page.locator('[data-network="watch"]').click()
+        page.evaluate("window.FANMAP_SPONSORS=[{kind:'complimentary',team:'arkansas',pages:['watch'],city:'Dallas',name:'Test venue',url:'https://example.com/'}]")
+        page.locator('nav [data-view="watch"]').click()
+        partner=page.locator('#pageSponsor a')
+        assert partner.is_visible() and partner.get_attribute('target')=='_blank' and 'complimentary' in partner.inner_text()
+        page.locator('nav [data-view="home"]').click()
+        assert not page.locator('#pageSponsor').is_visible()
         tile=page.locator('#networkMap img.leaflet-tile').first
         assert tile.get_attribute('referrerpolicy')=='strict-origin'
         assert street_requests and street_requests[0].all_headers().get('referer')==BASE+'/'
