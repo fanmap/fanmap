@@ -27,3 +27,12 @@ test('opaque invite response does not expose the coordinates',async()=>{const {h
 test('invalid team and coordinates are rejected',async()=>{const {handler}=fixture();for(const pin of [{teamKey:'__proto__',name:'x',note:'',lat:0,lng:0},{teamKey:'test',name:'x',note:'',lat:91,lng:0}])assert.equal((await handler(req({action:'create-share',pin}))).status,400);});
 test('unapproved origin is denied',async()=>{const {handler,calls}=fixture();assert.equal((await handler(req({action:'bootstrap'},'valid','https://attacker.example'))).status,403);assert.equal(calls.length,0);});
 test('unsupported methods and malformed JSON are denied',async()=>{const {handler}=fixture();assert.equal((await handler(new Request('https://example.org/'))).status,405);const r=new Request('https://example.org/',{method:'POST',headers:{Authorization:'Bearer verified'},body:'{'});assert.equal((await handler(r)).status,400);});
+
+test('member team limits include the active team and group college football with NFL',async()=>{
+ const {cleanState}=await import('../supabase/functions/fanmap-access/handler.mjs');
+ const teams=Object.fromEntries(['College','NFL','Soccer','MLB','NHL'].map(category=>[category,{category,chapters:[]}]));
+ const picks={College:'College',Soccer:'Soccer',MLB:'MLB'};
+ assert.deepEqual(cleanState({myTeams:picks,teamKey:'College'},teams).myTeams,picks);
+ assert.throws(()=>cleanState({myTeams:picks,teamKey:'NHL'},teams));
+ assert.throws(()=>cleanState({myTeams:{College:'College'},teamKey:'NFL'},teams));
+});

@@ -2,3 +2,8 @@
 # This supports publishable keys and current signing-key configurations.
 [functions.fanmap-access]
 verify_jwt = false
+
+# Production email callbacks for the fanmap.com web app.
+[auth]
+site_url = "https://fanmap.com"
+additional_redirect_urls = ["https://fanmap.com/reset/"]
