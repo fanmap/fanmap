@@ -3,7 +3,7 @@
   const $=id=>document.getElementById(id);
   const section=$('gatherings'), list=$('gatheringList'), form=$('gatheringForm');
   let selected='', loaded='', generation=0, draftId='', editing=false;
-  let kind='',game=null;
+  let kind='',game=null,shareAfterCreate=false;
   function node(tag,text) {
     const el=document.createElement(tag);el.textContent=text;return el;
   }
@@ -17,7 +17,7 @@
     finally{control.disabled=false;}
   }
   function openForm(event) {
-    form.reset();editing=!!event;draftId=event?.id || crypto.randomUUID();
+    shareAfterCreate=false;form.reset();editing=!!event;draftId=event?.id || crypto.randomUUID();
     const type=event?.kind || kind;
     form.elements.kind.disabled=!!kind && !editing;
     $('gatheringTitle').textContent=editing?'Edit '+type.toLowerCase():kind?'Create a '+kind.toLowerCase():'Create an event';
@@ -58,6 +58,11 @@
     const directions=node('a','Directions');directions.className=sms.className;directions.target='_blank';directions.rel='noopener noreferrer';directions.href=route;actions.append(directions);
     actions.append(button('Share '+e.kind.toLowerCase(),()=>window.showFanShare(e.title,invite.href,'Join us at '+e.place+' for '+e.title+'.',(walk?'Walking':'Driving')+' directions: '+route)));
     if(e.hosting){
+      actions.append(button('Share with local fans',async()=>{
+        try{await window.FANMAP_ACCESS.networkRpc('fanmap_local_invitations',{team_key:selected,share_event:e.id});
+          $('gatheringStatus').textContent='Invitation shared in your local network.';window.refreshLocalNetwork?.();}
+        catch(error){$('gatheringStatus').textContent=error.message;}
+      }));
       actions.append(button('Edit',()=>openForm(e)));
       const cancel=button('Cancel event',()=>{if(confirm('Cancel '+e.title+' for all attendees?'))change(cancel,'cancel-gathering',{id:e.id});});actions.append(cancel);
     }
@@ -103,6 +108,10 @@
     $('gameContext').textContent=game?game.name+' · '+window.FanSchedules.when(game):'';
     refresh();
   };
+  window.createLocalGathering=()=>{
+    openForm();shareAfterCreate=true;
+    $('gatheringError').textContent='Your local fan network will see this invitation.';
+  };
   $('hostGathering').onclick=()=>openForm();$('refreshGatherings').onclick=refresh;
   $('closeGathering').onclick=()=>$('gatheringDialog').close();
   form.onsubmit=async ev=>{
@@ -110,7 +119,13 @@
     try{
       const event=Object.fromEntries(new FormData(form));event.kind=form.elements.kind.value;event.id=draftId;event.team=selected;event.starts_at=new Date(event.starts_at).toISOString();
       await window.FANMAP_ACCESS.request(editing?'edit-gathering':'publish-gathering',{event});
-      $('gatheringDialog').close();await refresh();
+      $('gatheringDialog').close();
+      let notice='';
+      if(shareAfterCreate){
+        try{await window.FANMAP_ACCESS.networkRpc('fanmap_local_invitations',{team_key:selected,share_event:event.id});notice='Event created and shared with your local fans.';}
+        catch{notice='Event created. Use “Share with local fans” on the event to retry sharing.';}
+      }
+      await refresh();if(notice)$('gatheringStatus').textContent=notice;
     }catch(e){$('gatheringError').textContent=e.message;}
     finally{submit.disabled=false;}
   };

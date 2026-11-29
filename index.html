@@ -21,11 +21,12 @@
 <link rel="stylesheet" href="/assets/access.css?v=mobile-flow1">
 <script defer src="/assets/sponsors.js"></script>
 <script defer src="/assets/access-config.js?v=authfix2"></script>
-<script defer src="/assets/access.js?v=events2"></script>
+<script defer src="/assets/access.js?v=local1"></script>
 <script defer src="/assets/nearby.js"></script>
 <script defer src="/assets/schedule-data.js?v=events2"></script>
 <script defer src="/assets/schedule-view.js?v=events2"></script>
-<script defer src="/assets/gatherings.js?v=events2"></script>
+<script defer src="/assets/local-network.js"></script>
+<script defer src="/assets/gatherings.js?v=local1"></script>
 </head>
 <body>
 <a class="skip" href="#publicHome">Skip to content</a>
@@ -52,6 +53,7 @@
       <h1 id="publicTitle">Find Your<br>Fanhood.</h1>
       <p class="guest-lede">Find where your team watches the game. Text friends driving directions to a watch party or walking directions to your tailgate. Save the tailgate map before kickoff to open it without Wi-Fi.</p>
       <div class="actions"><button class="button" data-auth-mode="signup">Create your account</button><button class="button secondary" data-auth-mode="signin">Sign in</button></div>
+      <p id="memberMilestone" hidden></p>
       <p id="accessNotice" role="status"></p>
     </div>
   </div>
@@ -94,6 +96,11 @@
   </section>
   <section id="homeView" aria-label="Your game-day home">
     <div id="myTeams" class="my-teams" aria-label="Your saved teams"></div>
+    <section id="localNetwork" hidden aria-labelledby="localTitle" style="margin-block:1.5rem"><h2 id="localTitle">Fans near you</h2>
+    <p id="localSummary" aria-live="polite"></p><div id="localActions" class="actions"></div>
+    <form id="cityForm" hidden><label>Find your city<input id="cityName" type="search" maxlength="100" placeholder="Charlotte" autocomplete="off"></label><div class="actions"><button class="button secondary">Search cities</button><button type="button" class="button secondary" id="locateCity">Suggest a city using GPS</button></div><div class="actions" id="cityChoices"></div>
+    <p class="quiet">Choose a city to be counted for this team. GPS is optional and rounded before lookup. Only your chosen city is saved. <a href="https://www.geonames.org/" target="_blank" rel="noopener">City data by GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p></form>
+    <p id="localNotice" role="status"></p><div id="localInvites"></div></section>
     <section id="networkSection"><div class="section-heading"><h2>Your fan network</h2><div class="actions"><button class="button secondary" data-network="watch" aria-pressed="true">Watch parties</button><button class="button secondary" data-network="tailgate" aria-pressed="false">Tailgates</button></div></div>
     <div id="networkMap" role="region" aria-label="Navigable team network map"></div><p class="quiet" id="networkCaption"></p>
     <aside id="pageSponsor" aria-label="Fan Map community partner" hidden></aside>

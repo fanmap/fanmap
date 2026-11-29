@@ -14,7 +14,7 @@ async function request(path, body, token) {
   });
   const data = await response.json();
   if (!response.ok) {
-    const error = new Error(data.msg || data.error_description || data.error || 'Fan Map could not connect.');
+    const error = new Error(data.msg || data.error_description || data.error || data.message || 'Fan Map could not connect.');
     error.status = response.status;
     throw error;
   }
@@ -87,4 +87,10 @@ export async function eventRequest(action, fields) {
   const send=()=>request('/functions/v1/fanmap-access',{action,...fields},accessToken);
   try {return await send();}
   catch(e) {if(e.status===401 && await restore()) return send();throw e;}
+}
+
+export async function networkRpc(name,fields){
+  const run=()=>request('/rest/v1/rpc/'+name,fields,accessToken);
+  try{return await run();}
+  catch(error){if(error.status===401 && await restore())return run();throw error;}
 }

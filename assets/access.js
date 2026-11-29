@@ -136,7 +136,7 @@
       if ($('authDialog').open) $('authDialog').close();
       await script('/assets/vendor/leaflet.js?v=accounts1');
       if (!active || mine !== generation) return;
-      await script('/assets/member-app.js?v=events2');
+      await script('/assets/member-app.js?v=local1');
     } catch (error) {
       closeMembers(); openAuth('signin'); status(error.message || 'Sign-in is unavailable. Please try again.');
     } finally { opening=false; }
@@ -145,6 +145,13 @@
     request,
     isAllowed:() => active,
     initialState:() => structuredClone(initialState),
+    async networkRpc(name,args) {
+      await writeQueue.catch(()=>{});
+      if(!active)throw Error('Sign in again.');
+      const {data,error}=await client.rpc(name,args);
+      if(error)throw Error(error.message || 'The local network could not load.');
+      return data;
+    },
     async headlines(team) {
       const {data:{session}}=await client.auth.getSession();
       if (!session || !active) throw new Error('Sign in again.');
@@ -244,6 +251,12 @@
     try {
       await script('/assets/vendor/supabase-2.115.0.js');
       client=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{storageKey:authStorageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+      client.rpc('fanmap_member_milestone').then(({data})=>{
+        if(Number.isSafeInteger(data) && data>=100){
+          $('memberMilestone').textContent=data.toLocaleString()+'+ members on Fan Map';
+          $('memberMilestone').hidden=false;
+        }
+      }).catch(()=>{});
       fetch(cfg.url + '/auth/v1/settings', {headers:{apikey:cfg.publishableKey}})
         .then(response => response.ok ? response.json() : {})
         .then(settings => document.querySelectorAll('[data-provider]').forEach(button => {
