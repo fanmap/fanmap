@@ -13,6 +13,7 @@ CONFIG="window.FANMAP_ACCESS_CONFIG={enabled:true,url:'https://test-project.supa
 
 def guest(browser,name):
     ctx=browser.new_context(viewport={'width':390,'height':844});page=ctx.new_page();requests=[];errors=[]
+    page.route('**/auth/v1/settings',lambda r:r.fulfill(json={'external':{'email':True}}))
     page.on('request',lambda r:requests.append(r.url));page.on('pageerror',lambda e:errors.append(str(e)))
     page.add_init_script("localStorage.setItem('fanmap.web.v1',JSON.stringify({teamKey:'arkansas',signedIn:true,pins:[{lat:36,lng:-94}]}));localStorage.setItem('fanmap.authenticated','true');")
     page.goto(BASE,wait_until='networkidle')
@@ -22,8 +23,8 @@ def guest(browser,name):
     assert page.evaluate("JSON.parse(localStorage.getItem('fanmap.legacy.backup.v1')).pins[0].lat")==36
     assert not any('/assets/data/' in u or 'arcgisonline' in u or 'maps.google' in u or '/assets/web-app.js' in u for u in requests)
     page.locator('.guest-actions [data-auth-mode="signup"]').click()
-    assert page.locator('#authDialog').is_visible() and not page.locator('#authForm').is_visible()
-    assert 'not available yet' in page.locator('#authUnavailable').inner_text()
+    assert page.locator('#authDialog').is_visible() and page.locator('#authForm').is_visible()
+    assert page.locator('#authEmail').is_visible()
     page.locator('[data-close-auth]').click();page.screenshot(path=str(OUT/(name+'-guest.png')),full_page=True)
     for path in BLOCKED:assert ctx.request.get(BASE+'/'+path).status in [401,403,404],path
     for route in ['/?view=tailgate&team=arkansas','/?view=watch&venue=dallas','/?share=055dcf51-021b-4ff8-aa55-3bd9261208be','/app.html?view=tailgates','/app/?view=watch']:
@@ -40,7 +41,7 @@ def member(browser,name,denied=False):
     ctx=browser.new_context(viewport={'width':390,'height':844});page=ctx.new_page();errors=[];state={}
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.route('**/assets/access-config.js*',lambda r:r.fulfill(content_type='application/javascript',body=CONFIG))
-    page.route('https://cdn.jsdelivr.net/**',lambda r:r.fulfill(content_type='application/javascript',body=SDK))
+    page.route('**/assets/vendor/supabase-2.115.0.js',lambda r:r.fulfill(content_type='application/javascript',body=SDK))
     payload=json.loads((ROOT/'_private/member-payload.json').read_text())
     def api(route):
         nonlocal state

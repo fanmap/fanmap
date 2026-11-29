@@ -1,0 +1,1 @@
+{"expo":{"name":"Fan Map","slug":"fan-map","scheme":"fanmap","version":"1.0.0","platforms":["ios","android"],"ios":{"bundleIdentifier":"com.fanmap.mobile"},"android":{"package":"com.fanmap.mobile"},"plugins":["expo-secure-store"]}}

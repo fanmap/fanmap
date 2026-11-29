@@ -1,0 +1,73 @@
+import React, {useEffect, useState} from 'react';
+import {ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import {StatusBar} from 'react-native';
+import {register, restore, signIn, signOut, headlines} from './api';
+
+function Button({title, onPress, disabled}) {
+  return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={styles.button}><Text style={styles.buttonText}>{title}</Text></Pressable>;
+}
+function Field({label, ...props}) {
+  return <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor="#adb1bc" style={styles.input} {...props}/>;
+}
+export default function App() {
+  const [data,setData] = useState(null), [busy,setBusy] = useState(true), [message,setMessage] = useState('');
+  const [signup,setSignup] = useState(false), [email,setEmail] = useState(''), [password,setPassword] = useState(''), [name,setName] = useState('');
+  const [team,setTeam] = useState(''), [search,setSearch] = useState('');
+  function showMember(result) {
+    setData(result); setTeam(result?.state?.teamKey || ''); setSearch('');
+  }
+  useEffect(() => { restore().then(showMember).catch(e => setMessage(e.message)).finally(() => setBusy(false)); }, []);
+  async function submit() {
+    setMessage(''); setBusy(true);
+    try {
+      if (signup) {
+        if (name.trim().length < 2 || password.length < 8) throw new Error('Enter your name and a password of at least eight characters.');
+        await register(email.trim(),password,name.trim()); setPassword(''); setSignup(false);
+        setMessage('Check your email to confirm your account, then sign in.');
+      } else { showMember(await signIn(email.trim(),password)); setPassword(''); }
+    } catch (e) { setMessage(e.message); } finally { setBusy(false); }
+  }
+  const teams = data?.payload?.teams || {}, selected = teams[team];
+  const [news,setNews]=useState([]), [newsStatus,setNewsStatus]=useState('');
+  useEffect(()=>{
+    let current=true; setNews([]); setNewsStatus('');
+    if (selected) {
+      setNewsStatus('Loading headlines…');
+      headlines(selected.display).then(rows=>{if(current){setNews(rows);setNewsStatus(rows.length?'':'No recent headlines.');}})
+        .catch(()=>{if(current)setNewsStatus('Headlines unavailable.');});
+    }
+    return ()=>{current=false;};
+  },[selected]);
+  const query = search.toLowerCase().trim();
+  const rows = selected ? selected.chapters.filter(v => [v.venue,v.name,v.addr,v.city].join(' ').toLowerCase().includes(query)) :
+    Object.values(teams).filter(t => [t.display,t.league,t.category].join(' ').toLowerCase().includes(query));
+  return <SafeAreaView style={styles.screen}><StatusBar barStyle="light-content"/><KeyboardAvoidingView style={styles.body} behavior={Platform.OS==='ios'?'padding':undefined}>
+    {busy ? <ActivityIndicator accessibilityLabel="Connecting" color="#eee"/> : !data ?
+      <ScrollView keyboardShouldPersistTaps="handled"><Image source={require('./brand.png')} accessibilityLabel="Fan Map" resizeMode="contain" style={{width:120,height:80}}/>
+      <Text style={styles.title}>Find your fanhood.</Text><Text style={styles.detail}>Find your team’s watch parties and fan clubs wherever game day takes you.</Text>
+      {signup && <Field label="Display name" value={name} onChangeText={setName}/>}
+      <Field label="Email address" autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail}/>
+      <Field label="Password" secureTextEntry autoComplete={signup?'new-password':'current-password'} value={password} onChangeText={setPassword}/>
+      <Button title={signup?'Create account':'Sign in'} onPress={submit}/><Button title={signup?'Already a member? Sign in':'Create a Fan Map account'} onPress={()=>{setSignup(!signup);setMessage('');}}/>
+      <Text accessibilityLiveRegion="polite" style={styles.detail}>{message}</Text></ScrollView> :
+      <><Text style={styles.title}>{selected?.display || 'Find your team'}</Text>
+      <Text style={styles.detail}>{selected?'Watch-party places and fan clubs. Confirm game-day details with the host.':'Search the member directory by team, sport, or league.'}</Text>
+      {selected && <Button title="Browse other teams" onPress={()=>{setTeam('');setSearch('');}}/>}
+      <Field label={selected?'Search city or venue':'Search teams'} value={search} onChangeText={setSearch}/>
+      <FlatList data={rows} ListHeaderComponent={selected && !search ? <View><Text style={styles.name}>Team news</Text>
+      {!!newsStatus && <Text style={styles.detail}>{newsStatus}</Text>}
+      {news.map(article=><Pressable accessibilityRole="link" key={article.link} style={styles.row} onPress={()=>Linking.openURL(article.link).catch(()=>setMessage('Story could not open.'))}><Text style={styles.detail}>{article.publisher}</Text><Text style={styles.name}>{article.title}</Text></Pressable>)}
+      <Text style={styles.name}>Watch-party places</Text></View> : null} keyboardShouldPersistTaps="handled" keyExtractor={item=>item.key || item.id} ListEmptyComponent={<Text style={styles.detail}>No matching listings.</Text>} renderItem={({item})=>
+        selected ? <View style={styles.row}><Text style={styles.name}>{item.venue || item.name}</Text><Text style={styles.detail}>{[item.addr,item.city].filter(Boolean).join(', ')}</Text>
+        {!!item.addr && <Button title="Directions" onPress={()=>Linking.openURL('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent([item.addr,item.city].filter(Boolean).join(', '))).catch(()=>setMessage('Directions could not open.'))}/>}</View> :
+        <Pressable accessibilityRole="button" style={styles.row} onPress={()=>{setTeam(item.key);setSearch('');}}><Text style={styles.name}>{item.display}</Text><Text style={styles.detail}>{item.category} · {item.league}</Text></Pressable>}/>
+      {!!message && <Text style={styles.detail}>{message}</Text>}
+      <Button title="Sign out" onPress={async()=>{try{await signOut();showMember(null);setMessage('');}catch{setMessage('Sign-out failed. Try again.');}}}/></>}
+  </KeyboardAvoidingView></SafeAreaView>;
+}
+const styles=StyleSheet.create({
+ screen:{flex:1,backgroundColor:'#101114'},body:{flex:1,paddingHorizontal:22,paddingTop:38,paddingBottom:14},
+ title:{fontSize:36,fontWeight:'800',color:'#fff',marginVertical:14},detail:{color:'#cdcdd4',fontSize:16,lineHeight:23,marginVertical:5},
+ button:{backgroundColor:'#813548',borderRadius:10,alignItems:'center',padding:14,marginVertical:5},buttonText:{color:'white',fontSize:16,fontWeight:'600'},
+ input:{borderWidth:1,borderColor:'#62636e',borderRadius:10,color:'#fff',padding:14,marginVertical:7,fontSize:16},row:{paddingVertical:12,borderBottomWidth:1,borderColor:'#43444b'},name:{fontSize:19,fontWeight:'700',color:'#fff'}
+});

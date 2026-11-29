@@ -1,14 +1,10 @@
-# Temporary public mode: runtime directory and map data are intentionally public.
-# Keep research, unused account code, server code and private imports off Pages.
 exclude:
+  - mobile
   - research
   - scripts
   - tests
   - supabase
   - docs
-  - assets/access.js
-  - assets/access.css
-  - assets/access-config.js
   - README.md
   - node_modules
   - package.json
@@ -19,3 +15,6 @@ exclude:
   - public-build
   - Gemfile
   - Gemfile.lock
+  - assets/data
+  - assets/open-access.js
+  - assets/web-app.js

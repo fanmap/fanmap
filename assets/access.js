@@ -111,7 +111,7 @@
       if ($('authDialog').open) $('authDialog').close();
       await script('/assets/vendor/leaflet.js?v=accounts1');
       if (!active || mine !== generation) return;
-      await script('/assets/web-app.js?v=accounts1');
+      await script('/assets/member-app.js?v=member2');
     } catch (error) {
       closeMembers(); openAuth('signin'); status(error.message || 'Sign-in is unavailable. Please try again.');
     } finally { opening=false; }
@@ -119,6 +119,15 @@
   window.FANMAP_ACCESS=Object.freeze({
     isAllowed:() => active,
     initialState:() => structuredClone(initialState),
+    async headlines(team) {
+      const {data:{session}}=await client.auth.getSession();
+      if (!session || !active) throw new Error('Sign in again.');
+      const response=await fetch(cfg.url+'/functions/v1/team-news?team='+encodeURIComponent(team), {
+        headers:{apikey:cfg.publishableKey, Authorization:'Bearer '+session.access_token}, signal:AbortSignal.timeout(15000)
+      });
+      if (!response.ok) throw new Error('Team news is unavailable.');
+      return (await response.json()).articles;
+    },
     saveState(snapshot) {
       const copy=structuredClone(snapshot);
       const work=writeQueue.catch(()=>{}).then(()=>request('save-state',{state:copy}));
@@ -133,6 +142,11 @@
   });
   document.addEventListener('click', event => {
     const b=event.target.closest('button');if(!b)return;
+    if (b.dataset.provider && client) {
+      client.auth.signInWithOAuth({provider:b.dataset.provider, options:{redirectTo:location.origin + '/'}})
+        .then(({error}) => { if (error) $('accessNotice').textContent = error.message; })
+        .catch(() => { $('accessNotice').textContent = 'Could not connect. Try email sign-in.'; });
+    }
     if(b.dataset.authMode)openAuth(b.dataset.authMode);
     if(b.dataset.closeAuth!==undefined)$('authDialog').close();
     if(b.dataset.signOut!==undefined)signOut();
@@ -170,8 +184,13 @@
   if(!configured)return;
   (async () => {
     try {
-      await script('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.js');
+      await script('/assets/vendor/supabase-2.115.0.js');
       client=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{storageKey:authStorageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+      fetch(cfg.url + '/auth/v1/settings', {headers:{apikey:cfg.publishableKey}})
+        .then(response => response.ok ? response.json() : {})
+        .then(settings => document.querySelectorAll('[data-provider]').forEach(button => {
+          button.hidden = settings.external?.[button.dataset.provider] !== true;
+        })).catch(() => {});
       client.auth.onAuthStateChange((event) => {
         if(event==='PASSWORD_RECOVERY'){setTimeout(()=>openAuth('password'),0);return;}
         if(event==='SIGNED_OUT' && active){closeMembers();location.replace('/');return;}

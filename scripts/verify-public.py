@@ -5,8 +5,8 @@ from datetime import datetime,timezone
 ROOT=Path(__file__).resolve().parents[1]
 BASE='https://fanmap.com'
 COMMIT=os.environ.get('GITHUB_SHA','manual')
-FILES=['index.html','assets/open-access.js','assets/web-app.js','assets/web-app.css','assets/web-launch.css','assets/data/team-base.js','assets/data/team-catalog.js','assets/data/team-colors.js','assets/data/team-stadiums.js','assets/data/verified-locations.js','assets/vendor/leaflet.js','assets/vendor/leaflet.css','site.webmanifest','app.html','app/index.html','404.html']
-EXCLUDED=['research/venue-research.json','research/legacy-app.source.txt','supabase/migrations/20260909030000_member_access.sql','assets/access-config.js','assets/access.js']
+FILES=['index.html','assets/member-app.js','assets/access.js','assets/access-config.js','assets/access.css','assets/vendor/supabase-2.115.0.js','reset/index.html']
+EXCLUDED=['mobile/App.js','assets/data/team-base.js','research/venue-research.json','supabase/migrations/20260909030000_member_access.sql']
 EXPECTED={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in FILES}
 def get(path,suffix):
     target=BASE+('/' if path=='index.html' else '/'+path)+suffix
@@ -21,11 +21,11 @@ for attempt in range(1,25):
             status,body=get(path,suffix)
             if status!=200 or hashlib.sha256(body).hexdigest()!=EXPECTED[path]:raise RuntimeError(path+': public content has not reached the open-access release')
         status,body=get('index.html','')
-        if status!=200 or b'content="temporary-public"' not in body or b'id="authDialog"' in body:raise RuntimeError('Unversioned homepage still serves the account gate')
+        if status!=200 or b'id="authDialog"' not in body:raise RuntimeError('Member homepage has not reached the live domain')
         for path in EXCLUDED:
             status,_=get(path,suffix)
             if status not in (403,404):raise RuntimeError(path+': unused private/backend source should remain excluded')
-        report={'status':'verified-live-open-access','domain':BASE,'commit':COMMIT,'checkedAt':datetime.now(timezone.utc).isoformat(),'signupRequired':False,'publicFilesVerified':FILES,'accountBackend':'preserved but inactive','savedData':'current browser only'}
+        report={'status':'verified-live-member-site','domain':BASE,'commit':COMMIT,'checkedAt':datetime.now(timezone.utc).isoformat(),'accountRequired':True,'publicFilesVerified':FILES,'savedData':'member account'}
         (ROOT/'test-results').mkdir(exist_ok=True)
         (ROOT/'test-results/public-release.json').write_text(json.dumps(report,indent=2)+'\n')
         print(json.dumps(report,indent=2));break
