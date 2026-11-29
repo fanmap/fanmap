@@ -108,19 +108,29 @@ def member(browser,name,denied=False):
             'competitors':[{'team':{'id':'8'},'homeAway':'away'}],
             'venue':{'fullName':'Rupp Arena','address':{'city':'Lexington','state':'KY'}},
             'broadcasts':[{'media':{'shortName':'ESPN'}}], 'status':{'type':{'state':'pre'}}}]}
-        page.route('**/mens-college-basketball/teams/8/schedule*',lambda r:r.fulfill(json={'team':{'id':'8'},'events':[fixture]}))
+        page.route('**/mens-college-basketball/teams/8/schedule*',lambda r:r.fulfill(json={'team':{'id':'8'},'events':[fixture,dict(fixture,id='test-game-2',name='Second game')]}))
         page.locator('#menuToggle').click()
         page.locator('nav [data-view="schedule"]').click()
         page.locator('#gameSport').select_option('mbb')
         page.locator('#fixtureList').get_by_text('Arkansas at Kentucky').wait_for()
         assert 'Away' in page.locator('#fixtureList').inner_text() and 'ESPN' in page.locator('#fixtureList').inner_text()
-        page.get_by_role('button',name='Venue map',exact=True).click()
+        for width in [320,390,768,932]:
+            page.set_viewport_size({'width':width,'height':844})
+            assert page.locator('#fixtureList').evaluate('list => { const [a,b] = Array.from(list.children, c=>c.getBoundingClientRect()); return a.bottom <= b.top && a.left === b.left && list.scrollWidth <= list.clientWidth+1; }')
+            for view in ['home','news','shop','give','saved','tailgate','watch','schedule']:
+                page.locator('#menuToggle').click()
+                page.locator('nav [data-view="'+view+'"]').click()
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(width,view)
+                if view=='news':
+                    assert page.locator('#newsArticles').evaluate("n=>getComputedStyle(n).gridAutoFlow==='row' && n.scrollWidth<=n.clientWidth+1")
+        page.set_viewport_size({'width':390,'height':844})
+        page.get_by_role('button',name='Venue map',exact=True).first.click()
         assert 'Rupp%20Arena' in page.locator('#gameVenuePreview iframe').get_attribute('src')
         page.get_by_role('button',name='Close venue map').click()
-        page.get_by_role('button',name='Find game-day meetups').click()
+        page.get_by_role('button',name='Find game-day meetups').first.click()
         page.locator('#gameMeetupResults').get_by_text('No team gatherings',exact=False).wait_for()
         page.locator('#closeGameMeetups').click()
-        page.get_by_role('button',name='Plan a meetup').click()
+        page.get_by_role('button',name='Plan a meetup').first.click()
         assert page.locator('#gatheringForm [name="title"]').input_value()=='Meetup for Arkansas at Kentucky'
         page.locator('#closeGathering').click()
         page.locator('#menuToggle').click()
