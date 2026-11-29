@@ -187,7 +187,7 @@
     const title=namedVenue(v)?v.venue:v.name, src=safeURL(v.src), status=listingStatus(v);
     // The provider searches the supplied address; un-geocoded listings are not
     // silently given invented coordinates or put at a city/stadium center.
-    const mapHTML=v.addr?'<iframe class="venue-embed" title="Map search for '+esc(title)+'" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen src="https://maps.google.com/maps?q='+encodeURIComponent(addressQuery(v))+'&amp;z=15&amp;output=embed"></iframe>':'<div class="empty" style="margin:0 22px"><h3>Meeting address not listed yet.</h3><p>Use the host’s source to confirm the exact location. No map pin is shown for an unknown address.</p></div>';
+    const mapHTML=v.addr?'<iframe class="venue-embed" title="Map search for '+esc(title)+'" loading="lazy" referrerpolicy="strict-origin" allowfullscreen src="https://maps.google.com/maps?q='+encodeURIComponent(addressQuery(v))+'&amp;z=15&amp;output=embed"></iframe>':'<div class="empty" style="margin:0 22px"><h3>Meeting address not listed yet.</h3><p>Use the host’s source to confirm the exact location. No map pin is shown for an unknown address.</p></div>';
     $('watchDetail').classList.add('has-selection');
     $('watchDetail').innerHTML='<div class="detail-head"><button class="mobile-back" data-action="close-detail">Close place details</button><p class="card-city">'+esc(v.city||'')+'</p><h2>'+esc(title)+'</h2><p class="muted">'+esc(v.addr||v.name||'')+'</p><span class="tag '+status.kind+'">'+esc(status.label)+'</span><div class="actions">'+(v.addr?'<a class="button" href="'+esc(directions(v))+'" target="_blank" rel="noopener noreferrer">Get directions ↗</a>':'')+'<button class="button secondary" data-action="share-venue" data-key="'+esc(teamKey)+'" data-id="'+esc(id)+'">Share watch party</button></div></div>'+mapHTML+'<div class="detail-notes"><p>'+esc(v.note||'Confirm the venue, opening hours, and current game-day plans with the host before traveling.')+'</p>'+(v.eventDate?'<p>Listed event date: '+esc(v.eventDate)+'. Confirm with the host.</p>':'')+(src?'<p><a href="'+esc(src)+'" target="_blank" rel="noopener noreferrer">Check the original source ↗</a></p>':'')+(v.sourceCheckedAt?'<p class="quiet">Source reviewed '+esc(v.sourceCheckedAt)+'. This is not a live event confirmation.</p>':'')+(v.addr?'<p class="quiet">Map search uses the listed address. Check the address and host before traveling. Directions remain available if the embedded map does not load.</p>':'')+'</div>';
     renderVenues();
@@ -211,8 +211,8 @@
       if(!map){
         $('tailgateMap').innerHTML='';
         map=L.map('tailgateMap',{zoomControl:true,scrollWheelZoom:false});
-        const imagery=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'});
-        const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'});
+        const imagery=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,referrerPolicy:'strict-origin',attribution:'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'});
+        const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,referrerPolicy:'strict-origin',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'});
         imagery.addTo(map); L.control.layers({'Satellite':imagery,'Street map':street},null,{collapsed:true}).addTo(map);
         mapGroup=L.layerGroup().addTo(map);
         map.on('click',e=>openPin(e.latlng.lat,e.latlng.lng));
@@ -437,7 +437,7 @@
       if(entry.kind!==kind){
         if(entry.tiles)m.removeLayer(entry.tiles);
         const satellite=kind==='tailgate';
-        entry.tiles=L.tileLayer(satellite?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}':'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:satellite?'Esri, Maxar, Earthstar Geographics':'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(m);
+        entry.tiles=L.tileLayer(satellite?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}':'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,referrerPolicy:'strict-origin',attribution:satellite?'Esri, Maxar, Earthstar Geographics':'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(m);
       }
       layer.clearLayers();
       for(const row of rows){

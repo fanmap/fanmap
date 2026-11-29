@@ -69,6 +69,8 @@ def member(browser,name,denied=False):
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.route('**/assets/access-config.js*',lambda r:r.fulfill(content_type='application/javascript',body=CONFIG))
     page.route('**/assets/vendor/supabase-2.115.0.js',lambda r:r.fulfill(content_type='application/javascript',body=SDK))
+    street_requests=[]
+    page.on('request',lambda req:street_requests.append(req) if req.url.startswith('https://tile.openstreetmap.org/') else None)
     payload=json.loads((ROOT/'_private/member-payload.json').read_text())
     def api(route):
         nonlocal state
@@ -103,6 +105,9 @@ def member(browser,name,denied=False):
         page.wait_for_selector('#teamDialog[open]');page.locator('#teamSearch').fill('Arkansas');page.locator('#teamResults [data-team="arkansas"]').click()
         page.wait_for_selector('#main:not([hidden])')
         page.wait_for_selector('#networkMap.leaflet-container')
+        tile=page.locator('#networkMap img.leaflet-tile').first
+        assert tile.get_attribute('referrerpolicy')=='strict-origin'
+        assert street_requests and street_requests[0].all_headers().get('referer')==BASE+'/'
         assert page.locator('#networkMap path').count()>0
         page.locator('[data-network="tailgate"]').click()
         assert 'saved tailgate pins' in page.locator('#networkCaption').inner_text()
