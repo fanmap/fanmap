@@ -380,9 +380,11 @@
   }
   function externalCard(label,title,description,url,action,sponsored=false) {
     const safe=safeURL(url);if(!safe)return '';
+    const giving=['NIL','FOUNDATION','ALUMNI NETWORK','FAN COMMUNITY'].includes(label);
+    const preview=giving?(root.FANMAP_PRIVATE_DATA?.giveImages?.[url]||''):'';
     const arkansasGear='https://fanatics.frgimages.com/arkansas-razorbacks/mens-fanatics-cardinal-arkansas-razorbacks-iconic-t-shirt_ss5_p-201045114+u-avusnsk2ig3vzmnv5epc+v-9icybyf7umx1lfvoerxb.jpg?_hv=2';
-    const photo=label==='TEAM GEAR' && teamKey==='arkansas'?arkansasGear:label==='TEAM GEAR'?'https://www.fanatics.com/content/assets/__0-1381085203729.737.svg':label==='TICKETS'?'https://newsroom.stubhub.com/wp-content/uploads/2025/11/sh-logo-negative_250x111.png':null;
-    return '<a class="essential-card linked-card" href="'+esc(safe)+'" target="_blank" rel="noopener noreferrer'+(sponsored?' sponsored':'')+'">'+(photo?'<img class="retailer-logo" src="'+esc(photo)+'" alt="" loading="lazy">':'')+'<p class="eyebrow">'+esc(label)+'</p><h3>'+esc(title)+'</h3><p class="muted">'+esc(description)+'</p><strong>'+esc(action)+' ↗</strong></a>';
+    const photo=preview|| (label==='TEAM GEAR' && teamKey==='arkansas'?arkansasGear:label==='TEAM GEAR'?'https://www.fanatics.com/content/assets/__0-1381085203729.737.svg':label==='TICKETS'?'https://newsroom.stubhub.com/wp-content/uploads/2025/11/sh-logo-negative_250x111.png':null);
+    return '<a class="essential-card linked-card" href="'+esc(safe)+'" target="_blank" rel="noopener noreferrer'+(sponsored?' sponsored':'')+'">'+(photo?'<img class="'+(giving?'give-image':'retailer-logo')+'" src="'+esc(photo)+'" alt="" loading="lazy">':'')+'<p class="eyebrow">'+esc(label)+'</p><h3>'+esc(title)+'</h3><p class="muted">'+esc(description)+'</p><strong>'+esc(action)+' ↗</strong></a>';
   }
   function merchandiseURL() {
     const affiliates=root.FANMAP_AFFILIATES||{}, aliases={arkansas:'uark'};
@@ -512,6 +514,11 @@
     $('infoDialog').showModal();
   }
   function bind() {
+    $('supportLinks').addEventListener('error',event=>{
+      const img=event.target;
+      if(img.tagName!=='IMG')return;
+      img.hidden=true;
+    },true);
     $('newsArticles').addEventListener('error',event=>{if(event.target.tagName==='IMG')event.target.hidden=true;},true);
     $('teamButton').onclick=openTeams;$('teamSearch').oninput=renderTeams;$('categoryFilter').onchange=renderTeams;
     $('venueSearch').oninput=()=>{pageLimit=40;renderVenues();};$('venueFilter').onchange=()=>{pageLimit=40;renderVenues();};

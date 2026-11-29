@@ -41,6 +41,10 @@ export default function App() {
     } catch (e) { setMessage(e.message); } finally { setBusy(false); }
   }
   const teams = data?.payload?.teams || {}, selected = teams[team];
+  const supportLinks=selected?[
+    selected.nil,selected.foundation,
+    selected.alumni_url && {label:selected.category==='College'?'Alumni network':'Fan community',url:selected.alumni_url}
+  ].filter(link=>link && /^https?:\/\//.test(link.url)):[];
   const [news,setNews]=useState([]), [newsStatus,setNewsStatus]=useState('');
   useEffect(()=>{
     let current=true; setNews([]); setNewsStatus('');
@@ -130,7 +134,12 @@ export default function App() {
       {selected && <Button title={point?'Show all locations':'Use my location'} onPress={locate}/>}
       {selected && point && <View><Text style={styles.detail}>Approximate directory locations within {radius} miles</Text><View style={{flexDirection:'row',justifyContent:'space-between'}}>{[5,10,25,50].map(m=><Button key={m} title={m+' mi'} onPress={()=>setRadius(m)}/>)}</View></View>}
       <Field label={selected?'Search city or venue':'Search teams'} value={search} onChangeText={setSearch}/>
-      <FlatList data={rows} ListHeaderComponent={selected && !search ? <View><Text style={styles.name}>Team news</Text>
+      <FlatList data={rows} ListHeaderComponent={selected && !search ? <View>
+      {!!supportLinks.length && <Text style={styles.name}>Give</Text>}
+      {supportLinks.map(link=><Pressable key={link.url} accessibilityRole="link" style={styles.row} onPress={()=>Linking.openURL(link.url).catch(()=>setMessage('This organization’s site could not open.'))}>
+        {!!data.payload.giveImages?.[link.url] && <Image resizeMode="contain" style={{height:130,width:'100%'}} source={{uri:data.payload.giveImages[link.url]}}/>}
+        <Text style={styles.name}>{link.label}</Text></Pressable>)}
+      <Text style={styles.name}>News</Text>
       {!!newsStatus && <Text style={styles.detail}>{newsStatus}</Text>}
       {news.map(article=><Pressable accessibilityRole="link" key={article.link} style={styles.row} onPress={()=>Linking.openURL(article.link).catch(()=>setMessage('Story could not open.'))}><Text style={styles.detail}>{article.publisher}</Text><Text style={styles.name}>{article.title}</Text></Pressable>)}
       <Text style={styles.name}>Upcoming gatherings</Text><Button title="Refresh events" onPress={()=>setRefresh(v=>v+1)}/>

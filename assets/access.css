@@ -89,3 +89,5 @@ html:not(.member-ready) .modes,html:not(.member-ready) #teamButton,html:not(.mem
 .partner-banner small,.partner-banner span span{color:var(--muted)}
 .partner-banner b{margin-left:auto;white-space:nowrap;font-size:.85rem}.partner-banner:hover b{text-decoration:underline}
 @media(max-width:500px){.partner-banner{flex-wrap:wrap}.partner-banner>span{flex:1 1 55%}.partner-banner b{margin-left:0}}
+
+.linked-card .give-image{background:#f4f3ef;object-fit:contain}.linked-card img[hidden]{display:none}

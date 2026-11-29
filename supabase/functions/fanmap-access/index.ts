@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.115.0';
 import { createHandler } from './handler.mjs';
+import giveImages from './give-images.json' with { type: 'json' };
 import { sessionId } from './session.mjs';
 // Service key is read only in the deployed Edge Function, never in the browser.
 const url = Deno.env.get('SUPABASE_URL');
@@ -8,7 +9,7 @@ if (!url || !key) throw new Error('Backend configuration is missing.');
 const admin = createClient(url, key, {auth:{persistSession:false, autoRefreshToken:false}});
 async function readPayload() {
   const {data,error} = await admin.from('fanmap_member_payload').select('payload').eq('id','directory').maybeSingle();
-  if(error)throw error;return data?.payload;
+  if(error)throw error;return data?.payload ? {...data.payload,giveImages} : null;
 }
 Deno.serve(createHandler({
   async verify(token: string) {

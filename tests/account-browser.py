@@ -125,6 +125,8 @@ def member(browser,name,denied=False):
         assert 'saved tailgate pins' in page.locator('#networkCaption').inner_text()
         page.locator('nav [data-view="give"]').click()
         assert 'ALUMNI NETWORK' in page.locator('#supportLinks').inner_text()
+        assert page.locator('#supportLinks a img').count()==3
+        assert 'arkansasrazorbacks.com/wp-content' not in page.locator('#publicHome').inner_html()
         page.locator('nav [data-view="shop"]').click()
         assert page.locator('#homeEssentials a img').count()==2
         assert 'fanatics.frgimages.com' in page.locator('#homeEssentials img').first.get_attribute('src')
