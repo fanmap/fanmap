@@ -7,6 +7,7 @@ const core=require('../assets/web-app.js');
 const payload={teams:core.buildTeams(env.window),colors:env.window.FANMAP_TEAM_COLORS,stadiums:env.window.FANMAP_TEAM_STADIUMS,affiliates:env.window.FANMAP_AFFILIATES};
 require('./apply-college-map.cjs')(payload.teams);
 require('./add-championship.cjs')(payload);
+require('./add-south-korea.cjs')(payload.teams);
 payload.giveImages=JSON.parse(fs.readFileSync(path.join(root,'supabase/functions/fanmap-access/give-images.json'),'utf8'));
 const dest=path.join(root,'_private');fs.mkdirSync(dest,{recursive:true});
 fs.writeFileSync(path.join(dest,'member-payload.json'),JSON.stringify(payload));

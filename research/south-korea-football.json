@@ -1,0 +1,558 @@
+[
+  {
+    "league": "K League 1",
+    "source": "https://www.kleague.com/about/competition.do",
+    "entries": [
+      {
+        "key": "soccer-kr-fc-seoul",
+        "display": "FC Seoul",
+        "aliases": [
+          "FC 서울",
+          "FC서울",
+          "서울FC",
+          "Seoul FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-ulsan-hd-fc",
+        "display": "Ulsan HD FC",
+        "aliases": [
+          "울산 HD",
+          "울산HD"
+        ]
+      },
+      {
+        "key": "soccer-kr-daejeon-hana-citizen",
+        "display": "Daejeon Hana Citizen",
+        "aliases": [
+          "대전하나시티즌"
+        ]
+      },
+      {
+        "key": "soccer-kr-gangwon-fc",
+        "display": "Gangwon FC",
+        "aliases": [
+          "강원FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-jeonbuk-hyundai-motors",
+        "display": "Jeonbuk Hyundai Motors",
+        "aliases": [
+          "전북현대"
+        ]
+      },
+      {
+        "key": "soccer-kr-incheon-united",
+        "display": "Incheon United",
+        "aliases": [
+          "인천유나이티드"
+        ]
+      },
+      {
+        "key": "soccer-kr-jeju-sk-fc",
+        "display": "Jeju SK FC",
+        "aliases": [
+          "제주 SK",
+          "제주SK"
+        ]
+      },
+      {
+        "key": "soccer-kr-fc-anyang",
+        "display": "FC Anyang",
+        "aliases": [
+          "FC 안양",
+          "FC안양"
+        ]
+      },
+      {
+        "key": "soccer-kr-pohang-steelers",
+        "display": "Pohang Steelers",
+        "aliases": [
+          "포항스틸러스"
+        ]
+      },
+      {
+        "key": "soccer-kr-gimcheon-sangmu",
+        "display": "Gimcheon Sangmu",
+        "aliases": [
+          "김천상무"
+        ]
+      },
+      {
+        "key": "soccer-kr-bucheon-fc-1995",
+        "display": "Bucheon FC 1995",
+        "aliases": [
+          "부천FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-gwangju-fc",
+        "display": "Gwangju FC",
+        "aliases": [
+          "광주FC"
+        ]
+      }
+    ]
+  },
+  {
+    "league": "K League 2",
+    "source": "https://www.kleague.com/about/competition.do",
+    "entries": [
+      {
+        "key": "soccer-kr-gyeongnam-fc",
+        "display": "Gyeongnam FC",
+        "aliases": [
+          "경남FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-gimpo-fc",
+        "display": "Gimpo FC",
+        "aliases": [
+          "김포FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-gimhae-fc-2008",
+        "display": "Gimhae FC 2008",
+        "aliases": [
+          "김해FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-daegu-fc",
+        "display": "Daegu FC",
+        "aliases": [
+          "대구FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-busan-ipark",
+        "display": "Busan IPark",
+        "aliases": [
+          "부산아이파크"
+        ]
+      },
+      {
+        "key": "soccer-kr-seoul-e-land-fc",
+        "display": "Seoul E-Land FC",
+        "aliases": [
+          "서울 이랜드 FC",
+          "서울이랜드FC",
+          "Seoul E Land",
+          "Seoul Eland"
+        ]
+      },
+      {
+        "key": "soccer-kr-seongnam-fc",
+        "display": "Seongnam FC",
+        "aliases": [
+          "성남FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-suwon-samsung-bluewings",
+        "display": "Suwon Samsung Bluewings",
+        "aliases": [
+          "수원삼성블루윙즈"
+        ]
+      },
+      {
+        "key": "soccer-kr-suwon-fc",
+        "display": "Suwon FC",
+        "aliases": [
+          "수원FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-ansan-greeners",
+        "display": "Ansan Greeners",
+        "aliases": [
+          "안산그리너스"
+        ]
+      },
+      {
+        "key": "soccer-kr-yongin-fc",
+        "display": "Yongin FC",
+        "aliases": [
+          "용인FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-jeonnam-dragons",
+        "display": "Jeonnam Dragons",
+        "aliases": [
+          "전남드래곤즈"
+        ]
+      },
+      {
+        "key": "soccer-kr-cheonan-city-fc",
+        "display": "Cheonan City FC",
+        "aliases": [
+          "천안시티FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-chungnam-asan-fc",
+        "display": "Chungnam Asan FC",
+        "aliases": [
+          "충남아산FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-chungbuk-cheongju-fc",
+        "display": "Chungbuk Cheongju FC",
+        "aliases": [
+          "충북청주FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-paju-frontier-fc",
+        "display": "Paju Frontier FC",
+        "aliases": [
+          "파주프런티어FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-hwaseong-fc",
+        "display": "Hwaseong FC",
+        "aliases": [
+          "화성FC"
+        ]
+      }
+    ]
+  },
+  {
+    "league": "WK League",
+    "source": "https://www.kwff.or.kr/wk-league/ranking?lang=en",
+    "entries": [
+      {
+        "key": "soccer-kr-seoul-city-amazones",
+        "display": "Seoul City Amazones",
+        "aliases": [
+          "서울시청 아마조네스",
+          "서울시청아마조네스",
+          "Seoul City Hall"
+        ]
+      },
+      {
+        "key": "soccer-kr-suwon-fc-women",
+        "display": "Suwon FC Women",
+        "aliases": [
+          "수원FC 위민",
+          "수원FC위민"
+        ]
+      },
+      {
+        "key": "soccer-kr-hwacheon-kspo-wfc",
+        "display": "Hwacheon KSPO WFC",
+        "aliases": [
+          "화천 KSPO",
+          "화천KSPO"
+        ]
+      },
+      {
+        "key": "soccer-kr-gyeongju-khnp-women",
+        "display": "Gyeongju KHNP Women",
+        "aliases": [
+          "경주한수원 여자축구단",
+          "경주한수원여자축구단",
+          "Gyeongju Hansuwon"
+        ]
+      },
+      {
+        "key": "soccer-kr-sangmu-women",
+        "display": "Sangmu Women",
+        "aliases": [
+          "상무 여자축구단",
+          "상무여자축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-sejong-sportstoto-wfc",
+        "display": "Sejong Sportstoto WFC",
+        "aliases": [
+          "세종스포츠토토"
+        ]
+      },
+      {
+        "key": "soccer-kr-incheon-hyundai-steel-red-angels",
+        "display": "Incheon Hyundai Steel Red Angels",
+        "aliases": [
+          "인천현대제철 레드엔젤스",
+          "인천현대제철레드엔젤스"
+        ]
+      },
+      {
+        "key": "soccer-kr-gangjin-swans-wfc",
+        "display": "Gangjin Swans WFC",
+        "aliases": [
+          "강진스완스",
+          "Jeonnam Gangjin"
+        ]
+      }
+    ]
+  },
+  {
+    "league": "K3 League",
+    "source": "https://www.kfa.or.kr/competition/k3_2026.php",
+    "entries": [
+      {
+        "key": "soccer-kr-siheung-citizen-fc",
+        "display": "Siheung Citizen FC",
+        "aliases": [
+          "시흥시민축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-pocheon-citizen-fc",
+        "display": "Pocheon Citizen FC",
+        "aliases": [
+          "포천시민축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-daejeon-korail-fc",
+        "display": "Daejeon Korail FC",
+        "aliases": [
+          "대전코레일FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-busan-transportation-corporation-fc",
+        "display": "Busan Transportation Corporation FC",
+        "aliases": [
+          "부산교통공사축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-gyeongju-khnp-fc",
+        "display": "Gyeongju KHNP FC",
+        "aliases": [
+          "경주한수원FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-dangjin-citizen-fc",
+        "display": "Dangjin Citizen FC",
+        "aliases": [
+          "당진시민축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-chuncheon-citizen-fc",
+        "display": "Chuncheon Citizen FC",
+        "aliases": [
+          "춘천시민축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-fc-gangneung",
+        "display": "FC Gangneung",
+        "aliases": [
+          "FC강릉"
+        ]
+      },
+      {
+        "key": "soccer-kr-ulsan-citizen-fc",
+        "display": "Ulsan Citizen FC",
+        "aliases": [
+          "울산시민축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-yeoju-fc",
+        "display": "Yeoju FC",
+        "aliases": [
+          "여주FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-changwon-fc",
+        "display": "Changwon FC",
+        "aliases": [
+          "창원FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-fc-mokpo",
+        "display": "FC Mokpo",
+        "aliases": [
+          "FC목포"
+        ]
+      },
+      {
+        "key": "soccer-kr-yangpyeong-fc",
+        "display": "Yangpyeong FC",
+        "aliases": [
+          "양평FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-jeonbuk-hyundai-motors-b",
+        "display": "Jeonbuk Hyundai Motors B",
+        "aliases": [
+          "전북현대모터스 B",
+          "전북현대모터스B"
+        ]
+      }
+    ]
+  },
+  {
+    "league": "K4 League",
+    "source": "https://www.kfa.or.kr/competition/k4_2026.php",
+    "entries": [
+      {
+        "key": "soccer-kr-jinju-citizen-fc",
+        "display": "Jinju Citizen FC",
+        "aliases": [
+          "진주시민축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-jincheon-hr-fc",
+        "display": "Jincheon HR FC",
+        "aliases": [
+          "진천HRFC"
+        ]
+      },
+      {
+        "key": "soccer-kr-namyangju-citizen-fc",
+        "display": "Namyangju Citizen FC",
+        "aliases": [
+          "남양주시민축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-geoje-citizen-fc",
+        "display": "Geoje Citizen FC",
+        "aliases": [
+          "거제시민축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-geumsan-insam-fc",
+        "display": "Geumsan Insam FC",
+        "aliases": [
+          "금산인삼FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-seoul-jungnang-fc",
+        "display": "Seoul Jungnang FC",
+        "aliases": [
+          "서울중랑축구단",
+          "Jungnang Chorus Mustang"
+        ]
+      },
+      {
+        "key": "soccer-kr-jecheon-citizen-fc",
+        "display": "Jecheon Citizen FC",
+        "aliases": [
+          "제천시민축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-pyeongchang-united-fc",
+        "display": "Pyeongchang United FC",
+        "aliases": [
+          "평창유나이티드축구클럽"
+        ]
+      },
+      {
+        "key": "soccer-kr-gijang-united-fc",
+        "display": "Gijang United FC",
+        "aliases": [
+          "기장군민축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-sejong-sa-fc",
+        "display": "Sejong SA FC",
+        "aliases": [
+          "세종SA축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-haman-fc",
+        "display": "Haman FC",
+        "aliases": [
+          "함안군민축구단"
+        ]
+      },
+      {
+        "key": "soccer-kr-pyeongtaek-citizen-fc",
+        "display": "Pyeongtaek Citizen FC",
+        "aliases": [
+          "평택시티즌FC"
+        ]
+      },
+      {
+        "key": "soccer-kr-seosan-fc",
+        "display": "Seosan FC",
+        "aliases": [
+          "서산에프씨",
+          "Seosan Pioneer"
+        ]
+      }
+    ]
+  },
+  {
+    "league": "National Teams",
+    "source": "https://www.kfa.or.kr/",
+    "entries": [
+      {
+        "key": "soccer-kr-south-korea-mens-national-team",
+        "display": "South Korea Men's National Team",
+        "aliases": [
+          "대한민국 남자 축구 국가대표팀",
+          "대한민국남자축구국가대표팀",
+          "Korea Republic Men",
+          "Taegeuk Warriors",
+          "Red Devils",
+          "붉은악마"
+        ]
+      },
+      {
+        "key": "soccer-kr-south-korea-womens-national-team",
+        "display": "South Korea Women's National Team",
+        "aliases": [
+          "대한민국 여자 축구 국가대표팀",
+          "대한민국여자축구국가대표팀",
+          "Korea Republic Women",
+          "Taegeuk Ladies"
+        ]
+      }
+    ]
+  },
+  {
+    "league": "Supporter Communities",
+    "source": "https://www.kfa.or.kr/",
+    "entries": [
+      {
+        "key": "soccer-kr-seoul-football-community",
+        "display": "Seoul Football Community",
+        "aliases": [
+          "서울 축구 커뮤니티",
+          "서울축구커뮤니티",
+          "Seoul soccer"
+        ]
+      },
+      {
+        "key": "soccer-kr-south-korea-football-community",
+        "display": "South Korea Football Community",
+        "aliases": [
+          "대한민국 축구 커뮤니티",
+          "대한민국축구커뮤니티",
+          "한국 축구",
+          "한국축구",
+          "Korean grassroots football",
+          "K5",
+          "K6",
+          "K7"
+        ]
+      }
+    ]
+  }
+]
