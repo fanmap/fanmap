@@ -411,7 +411,7 @@
     if(known)return known;
     const base=safeURL(affiliates.global);if(!base)return 'https://www.fanatics.com/';
     if(!teamKey)return base;
-    const url=new URL(base);url.searchParams.set('u','https://www.fanatics.com/?query='+encodeURIComponent(teams[teamKey].display));url.searchParams.set('subId1',teamKey);return url.href;
+    const url=new URL(base);url.searchParams.set('u','https://www.fanatics.com/?query='+encodeURIComponent(teams[teamKey].display));url.searchParams.set('subId1',teamKey);url.searchParams.set('partnerpropertyid','8000432');return url.href;
   }
   function essentials() {
     const t=teams[teamKey],name=t?t.display:'your team';
@@ -419,6 +419,14 @@
       externalCard('TICKETS','Be there for the moment.','Find tickets and choose your seat with StubHub.','https://www.stubhub.com/secure/search?q='+encodeURIComponent(t?t.display:''),'Find tickets');
   }
   let newsKey='', newsRequest=0;
+  // "Georgia" also appears in "Georgia Tech"; "Chiefs" is a rugby club and an NFL team. Tell the news
+  // service which sport this is and which longer team names to ignore.
+  function newsContext(key) {
+    const t=teams[key], name=' '+normal(t.display)+' ';
+    const others=Object.values(teams).filter(o=>o.key!==key && normal(o.display)!==name.trim() && (' '+normal(o.display)+' ').includes(name));
+    const sport=({College:'college sports',Rugby:'rugby',Cricket:'cricket'})[t.category] || t.league || t.category || '';
+    return {sport, strict:others.some(o=>o.category!==t.category), not:[...new Set(others.map(o=>o.display))].slice(0,25)};
+  }
   async function renderNews(refresh=false) {
     $('teamNews').hidden=!teamKey;
     if (!teamKey || (!refresh && newsKey===teamKey)) return;
@@ -426,7 +434,7 @@
     const request=++newsRequest, key=teamKey;
     $('newsArticles').textContent='Loading headlines…';
     try {
-      const articles=await root.FANMAP_ACCESS.headlines(teams[key].display);
+      const articles=await root.FANMAP_ACCESS.headlines(teams[key].display,newsContext(key));
       if (request!==newsRequest || key!==teamKey) return;
       $('newsArticles').innerHTML=articles.map(article=>{
         const url=safeURL(article.link);
@@ -617,7 +625,7 @@
   }
   function info(privacy) {
     $('infoTitle').textContent=privacy?'Your information. Your control.':'A better game-day plan.';
-    $('infoContent').innerHTML=privacy?'<h3>Your member account</h3><p>Your team choices, starred locations, and meeting points are saved to your account. Only signed-in members can load the directory and use Fan Map tools.</p><h3>Sharing is your choice</h3><p>Text invitations include walking directions with the pin coordinates. The separate Fan Map link opens the member invitation. Anyone who receives or forwards a link must sign in with a verified Fan Map account to view the details. Existing links are snapshots: deleting your saved copy does not revoke a link already shared.</p><h3>Maps and your location</h3><p>For Fans near you, you can enter a city or request a GPS suggestion. Fan Map rounds the GPS hint and saves the city you select for that team. Members see group totals once ten fans join nearby. You can leave the local network at any time. Map providers receive ordinary requests for the areas you view. Venue maps use Google Maps; tailgate maps use Esri imagery and optional OpenStreetMap tiles. Downloading a pin map requests aerial imagery from USGS. Location is saved to your account only when you save a meeting point. Sharing creates a member-only invitation record.</p><h3>Account required</h3><p>Account registration and email confirmation are required for locations and tools. Public posts and payments are not enabled. A source link or directions button opens an external provider.</p>':'<h3>One team. Your whole game day.</h3><p>Home brings together watch-party discovery, stadium tailgates, merchandise, tickets, sports coverage, and available team-support links.</p><h3>Watch parties</h3><p>Choose your team, search a city, and find its venues or fan clubs. Open a place for its listed address, directions, source, and a link to text your crew.</p><h3>Tailgates</h3><p>A separate satellite map starts at your team’s mapped home stadium or arena. Tap the map to save a meeting point. Add a landmark, text walking directions, and download a pin map while connected for use without Wi-Fi.</p><h3>Directory status</h3><p>“Source checked” means a source was reviewed—not that tonight’s event is guaranteed. “Listed” records still need confirmation. “Needs update” can include an older event or listing. Always check the host’s current plans.</p><h3>Your saved places</h3><p>Stars and meeting points save to your account. Shared links require the recipient to sign in. A public fan board and payments are not connected in this release.</p>';
+    $('infoContent').innerHTML=privacy?'<h3>Your member account</h3><p>Your team choices, starred locations, and meeting points are saved to your account. Only signed-in members can load the directory and use Fan Map tools.</p><h3>Sharing is your choice</h3><p>Text invitations include walking directions with the pin coordinates. The separate Fan Map link opens the member invitation. Anyone who receives or forwards a link must sign in with a verified Fan Map account to view the details. Existing links are snapshots: deleting your saved copy does not revoke a link already shared.</p><h3>Maps and your location</h3><p>For Fans near you, you can enter a city or request a GPS suggestion. Fan Map rounds the GPS hint and saves the city you select for that team. Members see group totals once ten fans join nearby. You can leave the local network at any time. Map providers receive ordinary requests for the areas you view. Venue maps use Google Maps; tailgate maps use Esri imagery and optional OpenStreetMap tiles. Downloading a pin map requests aerial imagery from USGS. Location is saved to your account only when you save a meeting point. Sharing creates a member-only invitation record.</p><h3>Account required</h3><p>Account registration and email confirmation are required for locations and tools. Public posts and payments are not enabled. A source link or directions button opens an external provider.</p><p><a href="/privacy/" target="_blank" rel="noopener">Read the full privacy policy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>':'<h3>One team. Your whole game day.</h3><p>Home brings together watch-party discovery, stadium tailgates, merchandise, tickets, sports coverage, and available team-support links.</p><h3>Watch parties</h3><p>Choose your team, search a city, and find its venues or fan clubs. Open a place for its listed address, directions, source, and a link to text your crew.</p><h3>Tailgates</h3><p>A separate satellite map starts at your team’s mapped home stadium or arena. Tap the map to save a meeting point. Add a landmark, text walking directions, and download a pin map while connected for use without Wi-Fi.</p><h3>Directory status</h3><p>“Source checked” means a source was reviewed—not that tonight’s event is guaranteed. “Listed” records still need confirmation. “Needs update” can include an older event or listing. Always check the host’s current plans.</p><h3>Your saved places</h3><p>Stars and meeting points save to your account. Shared links require the recipient to sign in. A public fan board and payments are not connected in this release.</p>';
     $('infoDialog').showModal();
   }
   function bind() {

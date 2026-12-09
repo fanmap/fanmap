@@ -55,6 +55,8 @@
     $('authPassword').disabled = mode === 'reset';
     $('authPassword').autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
     $('authPassword').minLength = mode === 'signin' ? 1 : 8;
+    $('authPasswordHint').hidden = !['signup','password'].includes(mode);
+    $('authTerms').hidden = !['signup','signin'].includes(mode);
     $('authSubmit').textContent = {signup:'Create account',signin:'Sign in',reset:'Send reset link',password:'Update password'}[mode];
     $('authSwitch').textContent = mode === 'signup' ? 'Already a member? Sign in' : 'New to Fan Map? Create an account';
     $('authSwitch').dataset.authMode = mode === 'signup' ? 'signin' : 'signup';
@@ -136,7 +138,7 @@
       if ($('authDialog').open) $('authDialog').close();
       await script('/assets/vendor/leaflet.js?v=accounts1');
       if (!active || mine !== generation) return;
-      await script('/assets/member-app.js?v=watch-network1');
+      await script('/assets/member-app.js?v=review1');
     } catch (error) {
       closeMembers(); openAuth('signin'); status(error.message || 'Sign-in is unavailable. Please try again.');
     } finally { opening=false; }
@@ -152,10 +154,15 @@
       if(error)throw Error(error.message || 'The local network could not load.');
       return data;
     },
-    async headlines(team) {
+    async headlines(team, context={}) {
       const {data:{session}}=await client.auth.getSession();
       if (!session || !active) throw new Error('Sign in again.');
-      const response=await fetch(cfg.url+'/functions/v1/team-news?team='+encodeURIComponent(team), {
+      // Sport and look-alike team names let the news service keep other teams' headlines out.
+      const query=new URLSearchParams({team});
+      if (context.sport) query.set('sport',context.sport);
+      if (context.strict) query.set('strict','1');
+      if (context.not?.length) query.set('not',context.not.join('|'));
+      const response=await fetch(cfg.url+'/functions/v1/team-news?'+query, {
         headers:{apikey:cfg.publishableKey, Authorization:'Bearer '+session.access_token}, signal:AbortSignal.timeout(15000)
       });
       if (!response.ok) throw new Error('Team news is unavailable.');
@@ -278,8 +285,13 @@
       else await enter();
       setInterval(async()=>{
         if(!active)return;
-        try { const {data,error}=await client.auth.getUser();if(error||!data.user||!data.user.email_confirmed_at||data.user.is_anonymous)await signOut(); }
-        catch { await signOut(); }
+        try {
+          const {data,error}=await client.auth.getUser();
+          // A dropped connection is not a revoked session. Stadium reception fails often; the API still checks every request.
+          if(error && (error.name==='AuthRetryableFetchError' || navigator.onLine===false))return;
+          if(error||!data.user||!data.user.email_confirmed_at||data.user.is_anonymous)await signOut();
+        }
+        catch { /* Could not reach the account service. Keep the member signed in and check again next minute. */ }
       },60000);
     } catch { openAuth('signin');status('The account service could not be reached. Access remains locked.'); }
   })();

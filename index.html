@@ -10,7 +10,14 @@
 <meta property="og:title" content="Fan Map — Find Your Fanhood">
 <meta property="og:description" content="Text the drive to your watch party or the walk to your tailgate. Save your tailgate pin map before game day and open it without Wi-Fi.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://fanmap.com/">
+<meta property="og:site_name" content="Fan Map">
 <meta property="og:image" content="https://fanmap.com/assets/brand/fan-map-social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fan Map — Find Your Fanhood">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Fan Map","alternateName":"Find Your Fanhood","url":"https://fanmap.com/","description":"Find where your team\u2019s fans watch the game, plan a tailgate and text directions to your crew.","publisher":{"@type":"Organization","name":"Fan Map","url":"https://fanmap.com/","logo":"https://fanmap.com/assets/brand/fan-map-pin-512.png"}}</script>
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/assets/brand/fan-map-pin-180.png">
 <link rel="manifest" href="/site.webmanifest">
@@ -18,14 +25,14 @@
 <link rel="stylesheet" href="/assets/web-app.css?v=web2">
 <link rel="stylesheet" href="/assets/web-launch.css?v=web2">
 <meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="/assets/access.css?v=watch-network1">
+<link rel="stylesheet" href="/assets/access.css?v=review1">
 <script defer src="/assets/sponsors.js"></script>
 <script defer src="/assets/access-config.js?v=authfix2"></script>
-<script defer src="/assets/access.js?v=watch-network1"></script>
+<script defer src="/assets/access.js?v=review1"></script>
 <script defer src="/assets/nearby.js?v=watch-map-1"></script>
 <script defer src="/assets/schedule-data.js?v=championship1"></script>
 <script defer src="/assets/schedule-view.js?v=championship1"></script>
-<script defer src="/assets/local-network.js?v=intros1"></script>
+<script defer src="/assets/local-network.js?v=intros2"></script>
 <script defer src="/assets/arena-planner.js"></script>
 <script defer src="/assets/gatherings.js?v=arena1"></script>
 </head>
@@ -81,11 +88,12 @@
       <button class="button secondary" data-auth-mode="signin">Sign in to plan a tailgate</button>
     </div>
   </section>
-  <div class="guest-footer"><span>Fan Map is independent of the teams and venues listed.</span></div>
+  <div class="guest-footer"><span>Fan Map is independent of the teams and venues listed.</span><span class="footer-links"><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></span></div>
 </section>
 <dialog id="authDialog" aria-labelledby="authTitle"><div class="dialog-heading"><h2 id="authTitle">Find your fanhood.</h2><button class="close" data-close-auth aria-label="Close account dialog">×</button></div><p class="muted">Sign in to access locations, stadium maps, saved places, and member invitations.</p>
   <div id="authUnavailable" role="status">Connecting to Fan Map…</div>
-  <div id="providerOptions" class="actions"><button class="button" hidden data-provider="google">Continue with Google</button><button class="button" hidden data-provider="facebook">Continue with Facebook</button><button class="button" hidden data-provider="apple">Continue with Apple</button></div><form id="authForm" hidden><label id="authNameField"><span>Display name</span><input id="authName" name="display_name" autocomplete="nickname" minlength="2" maxlength="60" required></label><label id="authEmailField"><span>Email address</span><input id="authEmail" name="email" type="email" autocomplete="email" maxlength="254" required></label><label id="authPasswordField"><span>Password</span><input id="authPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label><button class="button wide" id="authSubmit" type="submit">Create account</button><div class="auth-options"><button type="button" id="authSwitch" data-auth-mode="signin">Already a member? Sign in</button><button type="button" data-auth-mode="reset">Forgot password?</button></div></form>
+  <div id="providerOptions" class="actions"><button class="button" hidden data-provider="google">Continue with Google</button><button class="button" hidden data-provider="facebook">Continue with Facebook</button><button class="button" hidden data-provider="apple">Continue with Apple</button></div><form id="authForm" hidden><label id="authNameField"><span>Display name</span><input id="authName" name="display_name" autocomplete="nickname" minlength="2" maxlength="60" required></label><label id="authEmailField"><span>Email address</span><input id="authEmail" name="email" type="email" autocomplete="email" maxlength="254" required></label><label id="authPasswordField"><span>Password</span><input id="authPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><small id="authPasswordHint">Use at least 8 characters.</small></label><button class="button wide" id="authSubmit" type="submit">Create account</button><div class="auth-options"><button type="button" id="authSwitch" data-auth-mode="signin">Already a member? Sign in</button><button type="button" data-auth-mode="reset">Forgot password?</button></div></form>
+  <p id="authTerms">By continuing, you agree to Fan Map’s <a href="/terms/" target="_blank" rel="noopener">Terms</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>
   <p id="authStatus" role="status" aria-live="polite" tabindex="-1"></p><div id="authReceipt" hidden><button class="button" type="button" data-auth-mode="signin">Back to sign in</button> <button class="button secondary" type="button" data-auth-mode="reset">Try another email</button></div>
 </dialog>
 <div id="storageWarning" class="notice" role="status" hidden>Account sync is unavailable. Recent changes are only in this signed-in session.</div>
@@ -140,7 +148,7 @@
     <div class="tailgate-layout"><div><div id="tailgateMap" role="region" aria-label="Interactive stadium-area satellite map" tabindex="0"></div><p class="quiet map-help" id="mapHelp">Tap the map to place a meeting point, or use “Drop a pin” at the center of the map. This does not reserve a space or establish permission to tailgate.</p></div><aside><div class="section-heading"><h2>Your meeting points</h2><span class="quiet">Saved to your account</span></div><div id="pinList"></div></aside></div></div>
   </section>
   <section id="savedView" aria-label="Saved locations" hidden><p class="muted saved-intro">Your saved places and meeting points belong to your account. Sign in to access them.</p><button class="button secondary" id="importDevice" data-action="import-device" hidden>Import places and pins from this device</button><button class="button secondary" id="downloadGuide" data-action="download-guide" disabled>Download offline guide (.txt)</button><h2>Watch-party places</h2><div id="savedVenues" class="saved-grid"></div><h2 class="saved-heading">Tailgate meeting points</h2><div id="savedPins" class="saved-grid"></div></section>
-  <footer><span>Fan Map is independent and is not affiliated with the teams or venues listed.</span><button id="privacyButton">Privacy &amp; storage</button></footer>
+  <footer><span>Fan Map is independent and is not affiliated with the teams or venues listed.</span><span class="footer-links"><button id="privacyButton">Privacy &amp; storage</button><a href="/privacy/" target="_blank" rel="noopener">Privacy policy</a><a href="/terms/" target="_blank" rel="noopener">Terms</a></span></footer>
 </main>
 <dialog id="gatheringDialog" aria-labelledby="gatheringTitle"><div class="dialog-heading"><h2 id="gatheringTitle">Create an event</h2><button class="close" id="closeGathering" aria-label="Close">×</button></div>
 <form id="gatheringForm"><p>Invite fans with your event link. Your event appears in team and local listings once three verified members RSVP Going.</p><label>Event title<input name="title" required minlength="2" maxlength="100"></label><label>Type<select name="kind"><option>Watch party</option><option>Tailgate</option><option>Alumni gathering</option></select></label>

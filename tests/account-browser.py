@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 BASE=os.environ.get('FANMAP_TEST_URL','http://127.0.0.1:8765')
 OUT=ROOT/'test-results';OUT.mkdir(exist_ok=True)
 BLOCKED=['assets/data/team-base.js','assets/data/team-catalog.js','assets/data/team-stadiums.js','assets/data/verified-locations.js','research/legacy-app.source.txt','research/venue-research.json','research/team-stadiums.json','supabase/migrations/20260909030000_member_access.sql']
-SDK="""window.supabase={createClient(){let signed=localStorage.getItem('test.signed')==='yes';const user={id:'member-a',email:'member@example.com',email_confirmed_at:'2026-09-09',is_anonymous:false};return {async rpc(name,args){if(name==='fanmap_intros'){if(args.action==='enable')sessionStorage.setItem('introNick',args.nickname);if(args.action==='request')sessionStorage.setItem('introSent','yes');return {data:{enabled:!!sessionStorage.introNick,nickname:sessionStorage.introNick,fans:[{id:'peer',name:'Gold Fan',interest:'Watch party',state:sessionStorage.introSent?'sent':'available'}]}}}if(name==='fanmap_city_search')return {data:[{id:4460243,label:'Charlotte, NC, US'}]};if(name==='fanmap_local_invitations')return {data:[]};const key='test.local.'+args.team_key;if(args.operation==='join')sessionStorage.setItem(key,'yes');if(args.operation==='leave')sessionStorage.removeItem(key);return {data:sessionStorage.getItem(key)?{joined:true,city:'Charlotte, NC, US',members:15}:{joined:false}}},auth:{async getUser(){return {data:{user:signed?user:null}}},async getSession(){return {data:{session:signed?{access_token:'verified-test-token'}:null}}},async signInWithOAuth(args){window.testOAuth=args;return {}},async signUp(){return {data:{session:null}}},async signInWithPassword(){signed=true;localStorage.setItem('test.signed','yes');return {}},async signOut(){signed=false;localStorage.removeItem('test.signed');return {}},onAuthStateChange(){return {}},async resetPasswordForEmail(){return {}},async updateUser(){return {}}}}}};"""
+SDK="""window.supabase={createClient(){let signed=localStorage.getItem('test.signed')==='yes';const user={id:'member-a',email:'member@example.com',email_confirmed_at:'2026-09-09',is_anonymous:false};return {async rpc(name,args){if(name==='fanmap_intros'){if(args.action==='enable')sessionStorage.setItem('introNick',args.nickname);if(args.action==='request')sessionStorage.setItem('introSent','yes');return {data:{enabled:!!sessionStorage.introNick,nickname:sessionStorage.introNick,fans:[{id:'peer',name:'Gold Fan',interest:'Watch party',state:sessionStorage.introSent?'sent':'available'}]}}}if(name==='fanmap_city_search')return {data:[{id:4460243,label:'Charlotte, NC, US'}]};if(name==='fanmap_local_invitations')return {data:[]};const key='test.local.'+args.team_key;if(args.operation==='join')sessionStorage.setItem(key,'yes');if(args.operation==='leave')sessionStorage.removeItem(key);return {data:sessionStorage.getItem(key)?{joined:true,city:'Charlotte, NC, US',members:15}:{joined:false}}},auth:{async getUser(){const fail=sessionStorage.getItem('test.authFailure');if(fail==='network')return {data:{user:null},error:{name:'AuthRetryableFetchError',message:'Failed to fetch'}};if(fail==='throw')throw new TypeError('Failed to fetch');if(fail==='revoked')return {data:{user:null},error:{name:'AuthApiError',status:403,message:'User not found'}};return {data:{user:signed?user:null}}},async getSession(){return {data:{session:signed?{access_token:'verified-test-token'}:null}}},async signInWithOAuth(args){window.testOAuth=args;return {}},async signUp(){return {data:{session:null}}},async signInWithPassword(){signed=true;localStorage.setItem('test.signed','yes');return {}},async signOut(){signed=false;localStorage.removeItem('test.signed');return {}},onAuthStateChange(){return {}},async resetPasswordForEmail(){return {}},async updateUser(){return {}}}}}};"""
 CONFIG="window.FANMAP_ACCESS_CONFIG={enabled:true,url:'https://test-project.supabase.co',publishableKey:'publishable_test_key_not_a_secret_123'};"
 
 def guest(browser,name):
@@ -25,6 +25,8 @@ def guest(browser,name):
     page.locator('.field-hero [data-auth-mode="signup"]').click()
     assert page.locator('#authDialog').is_visible() and page.locator('#authForm').is_visible()
     assert page.locator('#authEmail').is_visible()
+    assert page.locator('#authTerms a[href="/terms/"]').is_visible() and page.locator('#authTerms a[href="/privacy/"]').is_visible()
+    assert page.locator('#authPasswordHint').is_visible() and page.locator('#authPassword').get_attribute('minlength')=='8'
     page.locator('[data-close-auth]').click();page.screenshot(path=str(OUT/(name+'-guest.png')),full_page=True)
     for path in BLOCKED:assert ctx.request.get(BASE+'/'+path).status in [401,403,404],path
     for route in ['/?view=tailgate&team=arkansas','/?view=watch&venue=dallas','/?share=055dcf51-021b-4ff8-aa55-3bd9261208be','/app.html?view=tailgates','/app/?view=watch']:
@@ -34,6 +36,12 @@ def guest(browser,name):
     assert '#pin=' not in page.url and page.locator('#pinList').inner_text()==''
     for width in [320,375,390,768,1024,1440]:
         page.set_viewport_size({'width':width,'height':900});assert not page.evaluate('document.documentElement.scrollWidth>window.innerWidth+2'),width
+    assert page.locator('.guest-footer a[href="/privacy/"]').count()==1 and page.locator('.guest-footer a[href="/terms/"]').count()==1
+    for path,title in [('/privacy/','Privacy Policy'),('/terms/','Terms of Use')]:
+        for width in [320,1440]:
+            page.set_viewport_size({'width':width,'height':900});page.goto(BASE+path)
+            assert page.locator('h1').inner_text()==title and not page.evaluate('document.documentElement.scrollWidth>window.innerWidth+2'),(path,width)
+    assert ctx.request.get(BASE+'/sitemap.xml').status==200 and 'Sitemap: https://fanmap.com/sitemap.xml' in ctx.request.get(BASE+'/robots.txt').text()
     assert errors==[],errors
     page.goto(BASE+'/?recover=1',wait_until='networkidle')
     assert page.locator('#authEmail').is_visible() and not page.locator('#authPassword').is_visible()
@@ -57,6 +65,7 @@ def guest(browser,name):
     page.goto(BASE+'/reset/#type=recovery&access_token=test-only')
     assert '#' not in page.url
     page.route('**/auth/v1/user',lambda r:r.fulfill(json={}))
+    assert page.locator('[name=password]').get_attribute('minlength')=='8'
     page.locator('[name=password]').fill('a-test-password-only')
     with page.expect_request('**/auth/v1/user') as update:
         page.get_by_role('button',name='Save password').click()
@@ -87,7 +96,10 @@ def member(browser,name,denied=False):
         elif data['action']=='save-state':state=data['state'];body={'saved':True}
         else:body={'id':'055dcf51-021b-4ff8-aa55-3bd9261208be'}
         route.fulfill(status=200,headers=headers,json=body)
-    page.route('**/functions/v1/team-news?*',lambda r:r.fulfill(json={'articles':[{'title':'Game preview','publisher':'ESPN','link':'https://www.espn.com/','published':'2026-11-29'}]}))
+    news_urls=[]
+    def news(route):
+        news_urls.append(route.request.url);route.fulfill(json={'articles':[{'title':'Game preview','publisher':'ESPN','link':'https://www.espn.com/','published':'2026-11-29'}]})
+    page.route('**/functions/v1/team-news?*',news)
     page.route('https://test-project.supabase.co/functions/v1/fanmap-access',api)
     page.route('**/auth/v1/settings',lambda r:r.fulfill(json={'external':{'google':True,'apple':True,'facebook':False}}))
     page.goto(BASE+'/?team=arkansas&event=invited',wait_until='networkidle')
@@ -112,6 +124,18 @@ def member(browser,name,denied=False):
             page.locator('#teamResults [data-team="'+key+'"]').click()
         browse('nfl-nfl-dallas-cowboys','Dallas Cowboys')
         assert state['myTeams']=={'College':'arkansas'}
+        from urllib.parse import parse_qs,urlsplit
+        # Teams without a hand-verified store link still carry the partner id Fanatics requires.
+        fallback=parse_qs(urlsplit(page.locator('#homeEssentials a').first.get_attribute('href')).query)
+        assert fallback['partnerpropertyid']==['8000432'] and fallback['subId1']==['nfl-nfl-dallas-cowboys'] and 'Dallas Cowboys' in fallback['u'][0].replace('%20',' ')
+        # News requests say which sport this is and which look-alike team names to ignore.
+        asked=parse_qs(urlsplit(next(u for u in news_urls if 'team=Arkansas' in u)).query)
+        assert asked['sport']==['college sports'] and 'Arkansas State' in asked['not'][0].split('|') and 'strict' not in asked
+        with page.expect_request(lambda r:'team-news' in r.url and 'team=Chiefs' in r.url) as rugby:
+            browse('rugby-super-rugby-pacific-chiefs','Chiefs')
+        asked=parse_qs(urlsplit(rugby.value.url).query)
+        assert asked['sport']==['rugby'] and asked['strict']==['1'] and set(asked['not'][0].split('|'))=={'Kansas City Chiefs','Exeter Chiefs'}
+        browse('nfl-nfl-dallas-cowboys','Dallas Cowboys')
         page.locator('[data-action="follow-team"]').click()
         page.locator('[data-action="unfollow-team"]').wait_for()
         assert state['myTeams']=={'College':'arkansas','NFL':'nfl-nfl-dallas-cowboys'}
@@ -272,6 +296,8 @@ def member(browser,name,denied=False):
         assert page.locator('#homeEssentials a img').count()==2
         assert 'fanatics.frgimages.com' in page.locator('#homeEssentials img').first.get_attribute('src')
         assert 'stubhub.com' in page.locator('#homeEssentials img').last.get_attribute('src')
+        gear=page.locator('#homeEssentials a').first.get_attribute('href')
+        assert 'partnerpropertyid=8000432' in gear and 'subId1=arkansas' in gear
         page.locator('#menuToggle').click()
         page.get_by_role('navigation',name='Explore Fan Map').get_by_role('button',name='News',exact=True).click()
         assert page.locator('#newsArticles img').count()==0
@@ -319,9 +345,43 @@ def member(browser,name,denied=False):
     assert errors==[],errors
     ctx.close();print(name+': PASS '+('server denial overrides client session' if denied else 'member UI, private-data adapter, opaque share, and logout (test doubles)'))
 
+def offline(browser,name):
+    """A dropped connection must keep a member signed in. A session the server rejects must not."""
+    ctx=browser.new_context(viewport={'width':390,'height':844});page=ctx.new_page();errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.route('**/assets/access-config.js*',lambda r:r.fulfill(content_type='application/javascript',body=CONFIG))
+    page.route('**/assets/vendor/supabase-2.115.0.js',lambda r:r.fulfill(content_type='application/javascript',body=SDK))
+    payload=json.loads((ROOT/'_private/member-payload.json').read_text())
+    def api(route):
+        headers={'Access-Control-Allow-Origin':BASE,'Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'private, no-store'}
+        if route.request.method=='OPTIONS':route.fulfill(status=204,headers=headers);return
+        action=route.request.post_data_json['action']
+        route.fulfill(status=200,headers=headers,json={'payload':payload,'state':{},'sharedPin':None} if action=='bootstrap' else {'events':[]} if action=='gatherings' else {'saved':True})
+    page.route('**/functions/v1/team-news?*',lambda r:r.fulfill(json={'articles':[]}))
+    page.route('https://test-project.supabase.co/functions/v1/fanmap-access',api)
+    page.route('**/auth/v1/settings',lambda r:r.fulfill(json={'external':{'email':True}}))
+    page.clock.install()
+    page.goto(BASE,wait_until='networkidle');page.locator('.field-hero [data-auth-mode="signin"]').click()
+    assert page.locator('#authTerms').is_visible() and not page.locator('#authPasswordHint').is_visible()
+    page.locator('#authEmail').fill('test@example.com');page.locator('#authPassword').fill('test-account-password');page.locator('#authSubmit').click()
+    page.wait_for_selector('#main:not([hidden])')
+    for failure in ['network','throw']:
+        page.evaluate("mode => sessionStorage.setItem('test.authFailure',mode)",failure)
+        page.clock.fast_forward(61000);page.wait_for_timeout(400)
+        assert page.locator('#main').is_visible() and page.evaluate('!!window.FANMAP_PRIVATE_DATA'),'Signed out by a '+failure+' failure'
+    page.evaluate("sessionStorage.setItem('test.authFailure','revoked')")
+    page.clock.fast_forward(61000);page.wait_for_selector('#publicHome:visible')
+    assert not page.locator('#main').is_visible() and not page.evaluate('!!window.FANMAP_PRIVATE_DATA')
+    assert errors==[],errors
+    ctx.close();print(name+': PASS dropped connection keeps the member signed in; rejected session signs out')
+
 with sync_playwright() as p:
     engine=os.environ.get('FANMAP_BROWSER','chromium');args={'headless':True}
     if os.environ.get('FANMAP_BROWSER_PATH'):args['executable_path']=os.environ['FANMAP_BROWSER_PATH']
     browser=getattr(p,engine).launch(**args)
-    try:guest(browser,engine);member(browser,engine);member(browser,engine,True)
+    only=os.environ.get('FANMAP_ONLY')
+    try:
+        if only in (None,'guest'):guest(browser,engine)
+        if only in (None,'member'):member(browser,engine);member(browser,engine,True)
+        if only in (None,'offline'):offline(browser,engine)
     finally:browser.close()

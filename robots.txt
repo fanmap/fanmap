@@ -2,3 +2,5 @@ User-agent: *
 Disallow: /research/
 Disallow: /tests/
 Disallow: /scripts/
+
+Sitemap: https://fanmap.com/sitemap.xml

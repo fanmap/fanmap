@@ -1,16 +1,16 @@
-"""Verify that the live domain actually serves the temporary open-access release."""
+"""Verify that the live domain serves the member release in this commit."""
 import hashlib,json,os,time,urllib.request,urllib.error
 from pathlib import Path
 from datetime import datetime,timezone
 ROOT=Path(__file__).resolve().parents[1]
 BASE='https://fanmap.com'
 COMMIT=os.environ.get('GITHUB_SHA','manual')
-FILES=['index.html','assets/nearby.js','assets/gatherings.js','assets/member-app.js','assets/access.js','assets/access-config.js','assets/access.css','assets/vendor/supabase-2.115.0.js','reset/index.html']
+FILES=['index.html','assets/nearby.js','assets/gatherings.js','assets/member-app.js','assets/access.js','assets/access-config.js','assets/access.css','assets/vendor/supabase-2.115.0.js','reset/index.html','privacy/index.html','terms/index.html','sitemap.xml','robots.txt']
 EXCLUDED=['mobile/App.js','assets/data/team-base.js','research/venue-research.json','supabase/migrations/20260909030000_member_access.sql']
 EXPECTED={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in FILES}
 def get(path,suffix):
     target=BASE+('/' if path=='index.html' else '/'+path)+suffix
-    request=urllib.request.Request(target,headers={'User-Agent':'FanMap-open-access-check/1.0','Cache-Control':'no-cache'})
+    request=urllib.request.Request(target,headers={'User-Agent':'FanMap-release-check/1.0','Cache-Control':'no-cache'})
     try:
         with urllib.request.urlopen(request,timeout=20) as response:return response.status,response.read()
     except urllib.error.HTTPError as error:return error.code,b''

@@ -72,7 +72,7 @@
         button(area,'Open to introductions',()=>loadIntros('enable',{nickname:input.value.trim()}));return;
       }
       line(area,'p','Visible to nearby '+display+' fans as '+state.nickname+'.');
-      button(area,'Turn off introductions',()=>{if(confirm('Hide your fan card and close your introductions for this team?'))loadIntros('pause');});
+      button(area,'Turn off introductions',()=>{if(confirm('Hide your fan card? Your pending requests and connections for this team will be removed. You can turn introductions back on later.'))loadIntros('pause');});
       const groups=[['received','Introduction requests'],['connected','Your connections'],['available','Open to meeting fans'],['sent','Sent requests']];
       for(const [status,heading] of groups){
         const rows=state.fans.filter(f=>f.state===status);if(!rows.length)continue;
