@@ -24,16 +24,16 @@
 <link rel="stylesheet" href="/assets/vendor/leaflet.css?v=web1">
 <link rel="preload" href="/assets/brand/type/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/brand/type/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/web-app.css?v=ui1">
+<link rel="stylesheet" href="/assets/web-app.css?v=net1">
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="/assets/access.css?v=ui1">
 <script defer src="/assets/sponsors.js"></script>
 <script defer src="/assets/access-config.js?v=authfix2"></script>
-<script defer src="/assets/access.js?v=ui1"></script>
+<script defer src="/assets/access.js?v=net1"></script>
 <script defer src="/assets/nearby.js?v=watch-map-1"></script>
 <script defer src="/assets/schedule-data.js?v=ui1"></script>
 <script defer src="/assets/schedule-view.js?v=ui1"></script>
-<script defer src="/assets/local-network.js?v=ui1"></script>
+<script defer src="/assets/local-network.js?v=net1"></script>
 <script defer src="/assets/arena-planner.js"></script>
 <script defer src="/assets/gatherings.js?v=ui1"></script>
 </head>
@@ -47,10 +47,10 @@
     <button data-view="tailgate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c3.6-3.9 6-7.3 6-10.4A6 6 0 0 0 6 10.6C6 13.7 8.4 17.1 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></svg><span>Tailgates</span></button>
     <button data-view="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 2.4 5 5.5.8-4 3.9.95 5.5L12 16.6 7.15 19.2l.95-5.5-4-3.9 5.5-.8z"/></svg><span>Saved</span></button>
     <div class="menu-wrap">
-      <button type="button" id="menuToggle" aria-expanded="false" aria-controls="memberMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg><span>More</span></button>
+      <button type="button" id="menuToggle" aria-expanded="false" aria-controls="memberMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg><span>More</span><span class="dot" id="moreDot" hidden></span></button>
       <div hidden id="memberMenu"><div class="more-panel">
         <button data-view="schedule">Schedule</button>
-        <button data-view="fans">Fans near me</button>
+        <button data-view="fans">Fans near me<span class="count" id="fansCount" hidden></span></button>
         <button data-view="news">News</button>
         <button data-view="shop">Shop</button>
         <button data-view="give">Give</button>
@@ -128,10 +128,22 @@
       </div>
       <div class="home-side">
         <section id="localNetwork" hidden aria-labelledby="localTitle"><h2 id="localTitle">Fans near you</h2>
-        <p id="localSummary" aria-live="polite"></p><div id="fanIntroductions" aria-live="polite"></div><div id="localActions" class="actions"></div>
+        <p id="localSummary" aria-live="polite"></p>
+        <p id="localAlerts" class="alerts" role="status" hidden></p>
+        <div id="localElsewhere" class="actions" hidden></div>
+        <div id="localActions" class="actions"></div>
         <form id="cityForm" hidden><label>Find your city<input id="cityName" type="search" maxlength="100" placeholder="Charlotte" autocomplete="off"></label><div class="actions"><button class="button secondary">Search cities</button><button type="button" class="button secondary" id="locateCity">Suggest a city using GPS</button></div><div class="actions" id="cityChoices"></div>
     <p class="quiet">Choose a city to be counted for this team. GPS is optional and rounded before lookup. Only your chosen city is saved. <a href="https://www.geonames.org/" target="_blank" rel="noopener">City data by GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p></form>
-        <p id="localNotice" class="muted" role="status"></p><div id="localInvites"></div></section>
+        <form id="joinForm" hidden><h3 id="joinCity"></h3>
+        <label>First name or nickname<input id="joinName" maxlength="30" autocomplete="given-name" placeholder="Nickname"></label>
+        <p class="quiet" id="joinPromise"></p>
+        <div class="actions"><button class="button small">Join and introduce me</button><button type="button" class="link-action" id="joinQuietly">Join without a name</button><button type="button" class="link-action" id="joinBack">Choose another city</button></div></form>
+        <p id="localNotice" class="muted" role="status"></p>
+        <div id="fanIntroductions"></div>
+        <div id="localPlans"></div>
+        <div id="localPlaces"></div>
+        <div id="localInvites"></div>
+        <div id="localManage" class="card-actions"></div></section>
         <section id="teamNews" hidden aria-label="Team news"><div class="section-heading"><h2>News</h2></div><div id="newsArticles" aria-live="polite"></div><div class="section-more"><button class="text-button home-only" data-view="news">All news</button><button class="link-action" data-action="refresh-news">Refresh news</button></div></section>
         <section id="shopSection"><div class="section-heading"><h2>Shop</h2></div><div id="homeEssentials" class="essentials-grid"></div></section>
         <section id="giveSection"><div class="section-heading"><h2>Give</h2></div><p class="muted">Back your team. Find your community.</p><div id="supportLinks" class="essentials-grid"></div></section>
@@ -189,6 +201,22 @@
   </form>
 </dialog>
 <dialog id="shareDialog" aria-labelledby="shareTitle"><div class="dialog-heading"><h2 id="shareTitle">Share your game-day plan.</h2><button class="close" data-close="shareDialog" aria-label="Close sharing">×</button></div><p id="shareDescription" class="muted"></p><a id="smsLink" class="button wide">Send a text</a><div class="actions share-actions"><a id="shareFacebook" target="_blank" rel="noopener noreferrer" class="button secondary">Facebook</a><a id="shareX" target="_blank" rel="noopener noreferrer" class="button secondary">X / Twitter</a><button id="shareInstagram" class="button secondary">Copy for Instagram</button><button id="nativeShare" class="button secondary">Share…</button><button id="copyLink" class="button secondary">Copy link</button></div><label><span>Shareable link</span><input id="shareURL" type="url" readonly></label><p id="shareStatus" class="quiet" role="status"></p></dialog>
+<dialog id="threadDialog" class="thread" aria-labelledby="threadTitle">
+  <div class="dialog-heading"><div><h2 id="threadTitle"></h2><p class="quiet" id="threadWhere"></p></div><button class="close" data-close="threadDialog" aria-label="Close conversation">×</button></div>
+  <div id="threadLog" role="log" aria-live="polite" aria-label="Messages" tabindex="0"></div>
+  <p id="threadStatus" class="quiet" role="status"></p>
+  <form id="threadForm"><label class="sr-only" for="threadText">Message</label><textarea id="threadText" rows="2" maxlength="1000" placeholder="Write a message" required></textarea><button class="button" id="threadSend">Send</button></form>
+  <div class="card-actions"><button type="button" class="link-action subtle" id="threadRemove">Remove connection</button><button type="button" class="link-action subtle" id="threadReport">Report</button></div>
+</dialog>
+<dialog id="reportDialog" aria-labelledby="reportTitle">
+  <form id="reportForm"><div class="dialog-heading"><h2 id="reportTitle">Report</h2><button type="button" class="close" data-close="reportDialog" aria-label="Close report">×</button></div>
+    <p class="muted">Fan Map reviews every report. Sending one hides you and this fan from each other and deletes your conversation once a copy is kept for the review.</p>
+    <label><span>What is wrong?</span><select name="why" required><option value="">Choose a reason</option><option>Harassment or threats</option><option>Spam or selling</option><option>Fake or misleading profile</option><option>Something else</option></select></label>
+    <label><span>Anything we should know (optional)</span><textarea name="details" maxlength="500" rows="3"></textarea></label>
+    <p class="quiet">If you are in danger, call your local emergency number first.</p>
+    <p id="reportError" class="error" role="alert"></p><button class="button wide">Send report</button>
+  </form>
+</dialog>
 <dialog id="infoDialog" aria-labelledby="infoTitle"><div class="dialog-heading"><h2 id="infoTitle">A better game-day plan.</h2><button class="close" data-close="infoDialog" aria-label="Close information">×</button></div><div id="infoContent"></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <noscript><div class="loading">Fan Map needs JavaScript for team selection, maps, and sharing. Enable JavaScript and reload this page.</div></noscript>

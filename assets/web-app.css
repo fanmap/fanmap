@@ -191,23 +191,58 @@ html[data-view=home] #scheduleSection:not(:has(.fixture:nth-child(4))) .home-onl
 .partner-banner:hover b{text-decoration:underline}
 @media(max-width:500px){.partner-banner{flex-wrap:wrap}.partner-banner>span{flex:1 1 55%}.partner-banner b{margin-left:0}}
 
-/* Fans near you */
+/* Fans near you: join, alerts, introductions */
 #localNetwork h2{margin-bottom:8px}
-#localNetwork .actions{margin-top:12px;align-items:center;gap:8px 14px}
+#localNetwork .actions{margin-top:12px;align-items:center;gap:8px 12px}
+.alerts{margin-top:8px;color:var(--readable);font-weight:700}
 #localNotice:empty{display:none}
 #localNotice{margin-top:12px}
-#localInvites p{margin-top:10px}
-#fanIntroductions:not(:empty){margin-top:18px}
-#fanIntroductions h3{margin:22px 0 6px}
-#fanIntroductions h3:first-child{margin-top:0}
-#fanIntroductions p{color:var(--muted)}
-#fanIntroductions label{margin:12px 0 10px;color:var(--muted);font-size:14px}
-#fanIntroductions input{margin-top:6px;max-width:320px}
-#fanIntroductions .venue-card{margin-top:10px}
-#fanIntroductions .venue-card .actions{margin-top:10px;align-items:center;gap:6px 16px}
-#cityForm{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
-#cityForm input{margin-top:6px}
-#cityForm .quiet{margin-top:12px}
+#localManage:not(:empty){margin-top:20px;padding-top:6px;border-top:1px solid var(--line)}
+#localPlans:not(:empty),#localPlaces:not(:empty),#localInvites:not(:empty){margin-top:24px}
+#localPlans h3,#localPlaces h3,#localInvites h3{margin-bottom:4px}
+#localPlans .actions{margin-top:10px}
+#localPlaces p{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:0}
+#localInvites p{margin-top:8px}
+#cityForm,#joinForm,.intro-invite{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+#cityForm label,#joinForm label,.intro-invite label{color:var(--muted);font-size:13px;font-weight:700}
+#cityForm input,#joinForm input,.intro-invite input{margin-top:6px;max-width:360px}
+#cityForm .quiet,#joinForm .quiet{margin-top:12px}
+#joinForm label,.intro-invite label{margin-top:12px}
+.intro-invite p{margin-top:6px;color:var(--muted)}
+.intro-invite .button{margin-top:14px}
+#fanIntroductions:not(:empty){margin-top:22px}
+#fanIntroductions h3{margin:24px 0 8px}
+#fanIntroductions>h3:first-child,.empty h3,.intro-invite h3{margin-top:0}
+.intro-self{color:var(--muted)}
+.fan-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
+.fan-card{padding-bottom:10px}
+.fan-card strong{font-size:17px}
+.fan-where{display:flex;flex-wrap:wrap;gap:0 10px;margin:2px 0 0;color:var(--muted);font-size:14px}
+.fan-where span+span{padding-left:10px;border-left:1px solid var(--line)}
+.fan-card .muted{margin-top:4px;font-size:14px}
+.fan-card .actions{margin-top:10px;align-items:center;gap:4px 14px}
+.fan-card .actions p{flex-basis:100%;margin:0;color:var(--muted);font-size:14px}
+.count{display:inline-block;min-width:20px;margin-left:8px;padding:0 6px;border-radius:999px;background:var(--readable);color:var(--bg);font:700 12px/20px var(--body);text-align:center}
+.dot{position:absolute;top:calc(50% - 13px);right:0;width:9px;height:9px;border-radius:50%;background:var(--readable);box-shadow:0 0 0 2px var(--bg)}
+
+/* Conversations */
+dialog.thread[open]{display:flex;flex-direction:column;height:min(88dvh,680px);padding-bottom:14px}
+dialog.thread .dialog-heading{margin-bottom:10px}
+#threadLog{flex:1;min-height:120px;display:flex;flex-direction:column;gap:6px;padding:10px 2px;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.thread-day{align-self:center;margin:8px 0 2px;color:var(--muted);font-size:12px}
+.bubble{max-width:82%;padding:8px 12px;border-radius:14px;background:var(--raised);overflow-wrap:anywhere}
+.bubble p{margin:0;white-space:pre-wrap}
+.bubble small{display:block;margin-top:2px;color:var(--muted);font-size:11.5px}
+.bubble.theirs{align-self:flex-start;border-bottom-left-radius:4px}
+.bubble.mine{align-self:flex-end;border-bottom-right-radius:4px;background:color-mix(in srgb,var(--readable) 24%,var(--surface))}
+#threadStatus:empty{display:none}
+#threadStatus{margin:8px 0 0}
+#threadForm{display:flex;align-items:flex-end;gap:8px;margin-top:10px}
+#threadForm textarea{flex:1;min-height:44px;max-height:120px}
+dialog.thread .card-actions{margin-top:4px}
+#reportForm>p.muted{margin-bottom:16px}
+#reportForm>.quiet{margin-bottom:14px}
+#reportError:empty{display:none}
 
 /* News */
 #newsArticles{display:grid;color:var(--muted)}
@@ -380,6 +415,7 @@ dialog label>span+*{margin-top:0}
   .modes>button,#menuToggle{flex-direction:column;justify-content:center;gap:2px;width:100%;padding:6px 2px 4px;font:700 15px/1.15 var(--display);letter-spacing:.02em}
   .modes svg{display:block}
   .modes>button.active::before,.menu-wrap:has(.more-panel .active)>#menuToggle::before{top:0;bottom:auto;left:22%;right:22%}
+  .dot{top:8px;right:auto;left:calc(50% + 6px)}
   #menuToggle::after{display:none}
   #memberMenu{position:fixed;inset:0 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom)) 0;display:flex;align-items:flex-end;padding:10px;background:#000000b3}
   .more-panel{width:100%;max-height:100%;padding:8px;border-radius:16px}

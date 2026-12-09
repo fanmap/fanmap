@@ -41,13 +41,13 @@ create policy "public read events" on public.events for select using (true);
 create function public.set_updated_at() returns trigger language plpgsql as $$ begin new.updated_at = now(); return new; end $$;
 create trigger trg_orgs_updated before update on public.organizations for each row execute function public.set_updated_at();
 `;
-const suites=['tests/local-network.sql','supabase/tests/session-security.sql','supabase/tests/profiles-and-introductions.sql'];
+const suites=['tests/local-network.sql','supabase/tests/session-security.sql','supabase/tests/profiles-and-introductions.sql','supabase/tests/fan-network.sql'];
 
 test('every migration applies in order and the SQL integration tests pass',async()=>{
   const db=new PGlite();
   await db.exec(scaffold);
   const migrations=fs.readdirSync(path.join(root,'supabase/migrations')).filter(name=>name.endsWith('.sql')).sort();
-  assert.ok(migrations.length>=14);
+  assert.ok(migrations.length>=15);
   for(const name of migrations){
     try{await db.exec(read('supabase/migrations/'+name));}
     catch(error){assert.fail('Migration '+name+' failed: '+error.message);}
