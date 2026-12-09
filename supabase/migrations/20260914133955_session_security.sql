@@ -24,6 +24,8 @@ $$;
 revoke all on function public.fanmap_session_active(uuid,uuid) from public, anon, authenticated;
 grant execute on function public.fanmap_session_active(uuid,uuid) to service_role;
 
+-- The limiter needs only the table privileges already held by service_role.
 alter function public.fanmap_take_request(uuid) security invoker;
+-- Keep the profile trigger's elevated function outside the exposed schema.
 alter function public.fanmap_create_profile() set schema fanmap_private;
 create index if not exists fanmap_member_shares_owner_idx on public.fanmap_member_shares(owner_id);

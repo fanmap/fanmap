@@ -16,5 +16,4 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - assets/data
-  - assets/open-access.js
   - assets/web-app.js

@@ -30,7 +30,7 @@ assert.equal(core.stadiumFor(reg,'test','2026-09-08').name,'Old');assert.equal(c
 assert.equal(core.stadiumFor(reg,'__proto__'),null);assert.equal(core.stadiumFor({x:{start:[null,null]}},'x'),null);
 const html=read('index.html');
 assert(!/interactive preview|interactive demo|pilot|join early access|create preview profile/i.test(html));
-for(const id of ['homeView','watchView','tailgateView','fanView','savedView'])assert(html.includes('id="'+id+'"'));
+for(const id of ['homeView','watchView','tailgateView','savedView'])assert(html.includes('id="'+id+'"'));
 assert.equal(JSON.parse(read('site.webmanifest')).start_url,'/');
 assert(read('app.html').includes("location.replace('/'"));assert(read('app/index.html').includes("location.replace('/'"));
 assert(!read('assets/web-app.js').includes('sourceHTML'));

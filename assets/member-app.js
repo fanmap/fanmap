@@ -163,10 +163,19 @@
     if(view==='home')renderHome();
     toast(had?'Removed from saved places.':saved?'Saving to your account…':'Account sync is unavailable. Changes remain in this session only.');
   }
-  function card(v,key=teamKey) {
-    const status=listingStatus(v), title=namedVenue(v)?v.venue:v.name||'Fan club', saved=isSaved(key,v.id);
+  const teamLine = key => '<p class="card-team">'+badge(key)+esc(teams[key].display)+'</p>';
+  function card(v,key=teamKey,showTeam=false) {
+    const status=listingStatus(v), named=namedVenue(v), title=named?v.venue:v.name||'Fan club', saved=isSaved(key,v.id);
     const attrs=' data-key="'+esc(key)+'" data-id="'+esc(v.id)+'"';
-    return '<article class="venue-card'+(key===teamKey&&selectedVenue===v.id?' selected':'')+'"><p class="card-city">'+esc(v.city||teams[key].display)+'</p><div class="card-top"><h3><button class="venue-title" data-action="venue"'+attrs+'>'+esc(title)+'</button></h3><button class="save-button" data-action="save"'+attrs+' aria-pressed="'+saved+'" aria-label="'+(saved?'Unsave':'Save')+' '+esc(title)+'">'+(saved?'★':'☆')+'</button></div><p class="address">'+esc(v.addr||v.name||'Confirm meeting details with the host')+'</p><span class="tag '+status.kind+'">'+esc(status.label)+'</span><div class="actions"><button class="button secondary small" data-action="venue"'+attrs+'>View place</button><button class="button secondary small" data-action="share-venue"'+attrs+'>Share</button>'+(v.addr?'<a class="button secondary small" target="_blank" rel="noopener noreferrer" href="'+esc(directions(v))+'">Directions ↗</a>':'')+'</div></article>';
+    const city=v.city||(showTeam?'':teams[key].display), where=v.addr||(named&&v.name)||'Confirm meeting details with the host';
+    return '<article class="venue-card'+(view==='watch'&&key===teamKey&&selectedVenue===v.id?' selected':'')+'">'+
+      '<div class="card-top"><div>'+(showTeam?teamLine(key):'')+(city?'<p class="card-city">'+esc(city)+'</p>':'')+
+      '<h3><button class="venue-title" data-action="venue"'+attrs+'>'+esc(title)+'</button></h3></div>'+
+      '<button class="save-button" data-action="save"'+attrs+' aria-pressed="'+saved+'" aria-label="'+(saved?'Unsave':'Save')+' '+esc(title)+'">'+(saved?'★':'☆')+'</button></div>'+
+      '<p class="address">'+esc(where)+'</p><span class="tag '+status.kind+'">'+esc(status.label)+'</span>'+
+      '<div class="card-actions"><button class="link-action" data-action="venue"'+attrs+'>View place</button>'+
+      (v.addr?'<a class="link-action" target="_blank" rel="noopener noreferrer" href="'+esc(directions(v))+'">Directions ↗</a>':'')+
+      '<button class="link-action" data-action="share-venue"'+attrs+'>Share</button></div></article>';
   }
   function officialLink() { const u=teamKey?safeURL(teams[teamKey].alumni_url):''; return u?'<a class="button secondary" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Visit the team / fan directory ↗</a>':''; }
   let nearbyPoint=null;
@@ -197,19 +206,26 @@
   }
   function clearDetail() {
     $('watchDetail').classList.remove('has-selection');
-    $('watchDetail').innerHTML='<div class="map-placeholder"><span class="big-pin" aria-hidden="true">⌖</span><h2>Select a place to watch</h2><p>Explore an address, get directions, and send the plan to your crew.</p></div>';
+    $('watchDetail').replaceChildren();
   }
   function showVenue(id,scroll=true) {
     const v=findVenue(teamKey,id); if(!v){selectedVenue='';clearDetail();return;}
     selectedVenue=id;
-    const title=namedVenue(v)?v.venue:v.name, src=safeURL(v.src), status=listingStatus(v);
+    const title=namedVenue(v)?v.venue:v.name, src=safeURL(v.src), status=listingStatus(v), saved=isSaved(teamKey,id);
     // The provider searches the supplied address; un-geocoded listings are not
     // silently given invented coordinates or put at a city/stadium center.
     const mapHTML=v.addr?'<iframe class="venue-embed" title="Map search for '+esc(title)+'" loading="lazy" referrerpolicy="strict-origin" allowfullscreen src="https://maps.google.com/maps?q='+encodeURIComponent(addressQuery(v))+'&amp;z=15&amp;output=embed"></iframe>':'<div class="empty" style="margin:0 22px"><h3>Meeting address not listed yet.</h3><p>Use the host’s source to confirm the exact location. No map pin is shown for an unknown address.</p></div>';
     $('watchDetail').classList.add('has-selection');
-    $('watchDetail').innerHTML='<div class="detail-head"><button class="mobile-back" data-action="close-detail">Close place details</button><p class="card-city">'+esc(v.city||'')+'</p><h2>'+esc(title)+'</h2><p class="muted">'+esc(v.addr||v.name||'')+'</p><span class="tag '+status.kind+'">'+esc(status.label)+'</span><div class="actions">'+(v.addr?'<a class="button" href="'+esc(directions(v))+'" target="_blank" rel="noopener noreferrer">Get directions ↗</a>':'')+'<button class="button secondary" data-action="share-venue" data-key="'+esc(teamKey)+'" data-id="'+esc(id)+'">Share watch party</button></div></div>'+mapHTML+'<div class="detail-notes"><p>'+esc(v.note||'Confirm the venue, opening hours, and current game-day plans with the host before traveling.')+'</p>'+(v.eventDate?'<p>Listed event date: '+esc(v.eventDate)+'. Confirm with the host.</p>':'')+(src?'<p><a href="'+esc(src)+'" target="_blank" rel="noopener noreferrer">Check the original source ↗</a></p>':'')+(v.sourceCheckedAt?'<p class="quiet">Source reviewed '+esc(v.sourceCheckedAt)+'. This is not a live event confirmation.</p>':'')+(v.addr?'<p class="quiet">Map search uses the listed address. Check the address and host before traveling. Directions remain available if the embedded map does not load.</p>':'')+'</div>';
+    $('watchDetail').innerHTML='<div class="detail-head"><button class="mobile-back" data-action="close-detail">Close place details</button><p class="card-city">'+esc(v.city||'')+'</p><h2>'+esc(title)+'</h2><p class="muted">'+esc(v.addr||v.name||'')+'</p><span class="tag '+status.kind+'">'+esc(status.label)+'</span><div class="actions">'+(v.addr?'<a class="button" href="'+esc(directions(v))+'" target="_blank" rel="noopener noreferrer">Get directions ↗</a>':'')+'<button class="button secondary" data-action="share-venue" data-key="'+esc(teamKey)+'" data-id="'+esc(id)+'">Share watch party</button><button class="button secondary" data-action="save" data-key="'+esc(teamKey)+'" data-id="'+esc(id)+'" aria-pressed="'+saved+'">'+(saved?'★ Saved':'☆ Save place')+'</button></div></div>'+mapHTML+'<div class="detail-notes"><p>'+esc(v.note||'Confirm the venue, opening hours, and current game-day plans with the host before traveling.')+'</p>'+(v.eventDate?'<p>Listed event date: '+esc(v.eventDate)+'. Confirm with the host.</p>':'')+(src?'<p><a href="'+esc(src)+'" target="_blank" rel="noopener noreferrer">Check the original source ↗</a></p>':'')+(v.sourceCheckedAt?'<p class="quiet">Source reviewed '+esc(v.sourceCheckedAt)+'. This is not a live event confirmation.</p>':'')+(v.addr?'<p class="quiet">Map search uses the listed address. Check the address and host before traveling. Directions remain available if the embedded map does not load.</p>':'')+'</div>';
     renderVenues();
-    if(scroll && matchMedia('(max-width:720px)').matches)$('watchDetail').scrollIntoView({behavior:'auto',block:'start'});
+    // The details open over the list on small screens and over the map on large ones.
+    if(scroll){$('watchDetail').scrollTop=0;$('watchDetail').querySelector('.mobile-back').focus({preventScroll:true});}
+  }
+  function closeDetail() {
+    const id=selectedVenue;
+    selectedVenue='';clearDetail();renderVenues();navigate();
+    // Hand keyboard focus back to the place that was open.
+    Array.from(document.querySelectorAll('#venueList .venue-title')).find(b=>b.dataset.id===id)?.focus({preventScroll:true});
   }
   function library() {
     if(root.L||root.leaflet)return root.L||root.leaflet;
@@ -246,9 +262,14 @@
       requestAnimationFrame(()=>map.invalidateSize());
     }catch(error){console.error(error);$('tailgateMap').innerHTML='<div class="empty"><h3>The map could not load.</h3><p>Reload to try again. You can still enter coordinates with “Drop a pin” or use your location.</p></div>';$('newPin').disabled=false;}
   }
-  function pinCard(p,shared=false) {
+  function pinCard(p,shared=false,showTeam=false) {
     const attrs=' data-pin="'+esc(p.id)+'"'; const old=p.date&&p.date<day();
-    return '<article class="pin-card"><p class="card-city">'+esc(teams[p.teamKey].display)+'</p><h3>'+esc(p.name)+'</h3><p>'+esc(p.note||'Your crew’s meeting point.')+'</p><p class="coordinates-text">'+p.lat.toFixed(6)+', '+p.lng.toFixed(6)+(p.date?' · '+esc(p.date):'')+'</p>'+(old?'<span class="tag old">Past date · confirm a new plan</span>':'')+'<p class="quiet" style="margin-top:12px">'+(shared?'Shared link · not saved to your account':'Saved to your account · not publicly posted')+'</p><div class="actions"><button class="button secondary small" data-action="view-pin"'+attrs+'>View pin</button><button class="button secondary small" data-action="share-pin"'+attrs+'>Share</button><a class="button secondary small" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination='+encodeURIComponent(p.lat+','+p.lng)+'" target="_blank" rel="noopener noreferrer">Walking directions</a><button class="button secondary small" data-action="offline-pin"'+attrs+'>Save offline pin map</button><button class="button secondary small" data-action="'+(shared?'import-pin':'delete-pin')+'"'+attrs+'>'+(shared?'Save to account':'Delete')+'</button></div></article>';
+    const when=p.date?new Date(p.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'';
+    return '<article class="pin-card">'+(showTeam?teamLine(p.teamKey):'')+'<h3>'+esc(p.name)+'</h3><p>'+esc(p.note||'Your crew’s meeting point.')+'</p>'+
+      (when?'<p class="pin-date">'+esc(when)+'</p>':'')+(old?'<span class="tag old">Past date · confirm a new plan</span>':'')+
+      '<div class="actions"><button class="button small" data-action="share-pin"'+attrs+'>Share</button><a class="button secondary small" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination='+encodeURIComponent(p.lat+','+p.lng)+'" target="_blank" rel="noopener noreferrer">Walking directions</a></div>'+
+      '<div class="card-actions"><button class="link-action" data-action="view-pin"'+attrs+'>View pin</button><button class="link-action" data-action="offline-pin"'+attrs+'>Save offline pin map</button><button class="link-action" data-action="'+(shared?'import-pin':'delete-pin')+'"'+attrs+'>'+(shared?'Save to account':'Delete')+'</button></div>'+
+      '<p class="quiet">'+(shared?'Shared link · not saved to your account':'Saved to your account · not publicly posted')+'</p></article>';
   }
   function renderPins() {
     const pins=state.pins.filter(p=>p.teamKey===teamKey);
@@ -310,8 +331,8 @@
     $('importDevice').hidden=!pending.places.length && !pending.pins.length;
     const places = savedPlaces();
     $('downloadGuide').disabled = !places.length && !state.pins.length;
-    $('savedVenues').innerHTML=places.map(({s,v})=>card(v,s.teamKey)).join('')||'<div class="empty">Tap the star on a watch-party place to save it here.</div>';
-    $('savedPins').innerHTML=state.pins.map(p=>pinCard(p)).join('')||'<div class="empty">Your saved tailgate meeting points will appear here.</div>';
+    $('savedVenues').innerHTML=places.map(({s,v})=>card(v,s.teamKey,true)).join('')||'<div class="empty">Tap the star on a watch-party place to save it here.</div>';
+    $('savedPins').innerHTML=state.pins.map(p=>pinCard(p,false,true)).join('')||'<div class="empty">Your saved tailgate meeting points will appear here.</div>';
   }
   function openPin(lat,lng) {
     if(!teamKey){openTeams();return;}
@@ -403,7 +424,8 @@
     const preview=giving?(root.FANMAP_PRIVATE_DATA?.giveImages?.[url]||''):'';
     const arkansasGear='https://fanatics.frgimages.com/arkansas-razorbacks/mens-fanatics-cardinal-arkansas-razorbacks-iconic-t-shirt_ss5_p-201045114+u-avusnsk2ig3vzmnv5epc+v-9icybyf7umx1lfvoerxb.jpg?_hv=2';
     const photo=preview|| (label==='TEAM GEAR' && teamKey==='arkansas'?arkansasGear:label==='TEAM GEAR'?'https://www.fanatics.com/content/assets/__0-1381085203729.737.svg':label==='TICKETS'?'https://newsroom.stubhub.com/wp-content/uploads/2025/11/sh-logo-negative_250x111.png':null);
-    return '<a class="essential-card linked-card" href="'+esc(safe)+'" target="_blank" rel="noopener noreferrer'+(sponsored?' sponsored':'')+'">'+(photo?'<img class="'+(giving?'give-image':'retailer-logo')+'" src="'+esc(photo)+'" alt="" loading="lazy">':'')+'<p class="eyebrow">'+esc(label)+(sponsored?' · Paid link':'')+'</p><h3>'+esc(title)+'</h3><p class="muted">'+esc(description)+'</p><strong>'+esc(action)+' ↗</strong></a>';
+    const kicker=({NIL:'NIL',FOUNDATION:'Foundation','ALUMNI NETWORK':'Alumni network','FAN COMMUNITY':'Fan community','TEAM GEAR':'Team gear',TICKETS:'Tickets'})[label]||label;
+    return '<a class="essential-card" href="'+esc(safe)+'" target="_blank" rel="noopener noreferrer'+(sponsored?' sponsored':'')+'">'+(photo?'<img class="'+(giving?'give-image':'retailer-logo')+'" src="'+esc(photo)+'" alt="" loading="lazy">':'')+'<div><p class="card-kicker">'+esc(kicker)+(sponsored?'<span class="paid">Paid link</span>':'')+'</p><h3>'+esc(title)+'</h3><p class="muted">'+esc(description)+'</p><strong>'+esc(action)+' ↗</strong></div></a>';
   }
   function merchandiseURL() {
     const affiliates=root.FANMAP_AFFILIATES||{}, aliases={arkansas:'uark'};
@@ -411,7 +433,7 @@
     if(known)return known;
     const base=safeURL(affiliates.global);if(!base)return 'https://www.fanatics.com/';
     if(!teamKey)return base;
-    const url=new URL(base);url.searchParams.set('u','https://www.fanatics.com/?query='+encodeURIComponent(teams[teamKey].display));url.searchParams.set('subId1',teamKey);return url.href;
+    const url=new URL(base);url.searchParams.set('u','https://www.fanatics.com/?query='+encodeURIComponent(teams[teamKey].display));url.searchParams.set('subId1',teamKey);url.searchParams.set('partnerpropertyid','8000432');return url.href;
   }
   function essentials() {
     const t=teams[teamKey],name=t?t.display:'your team';
@@ -419,6 +441,14 @@
       externalCard('TICKETS','Be there for the moment.','Find tickets and choose your seat with StubHub.','https://www.stubhub.com/secure/search?q='+encodeURIComponent(t?t.display:''),'Find tickets');
   }
   let newsKey='', newsRequest=0;
+  // "Georgia" also appears in "Georgia Tech"; "Chiefs" is a rugby club and an NFL team. Tell the news
+  // service which sport this is and which longer team names to ignore.
+  function newsContext(key) {
+    const t=teams[key], name=' '+normal(t.display)+' ';
+    const others=Object.values(teams).filter(o=>o.key!==key && normal(o.display)!==name.trim() && (' '+normal(o.display)+' ').includes(name));
+    const sport=({College:'college sports',Rugby:'rugby',Cricket:'cricket'})[t.category] || t.league || t.category || '';
+    return {sport, strict:others.some(o=>o.category!==t.category), not:[...new Set(others.map(o=>o.display))].slice(0,25)};
+  }
   async function renderNews(refresh=false) {
     $('teamNews').hidden=!teamKey;
     if (!teamKey || (!refresh && newsKey===teamKey)) return;
@@ -426,7 +456,7 @@
     const request=++newsRequest, key=teamKey;
     $('newsArticles').textContent='Loading headlines…';
     try {
-      const articles=await root.FANMAP_ACCESS.headlines(teams[key].display);
+      const articles=await root.FANMAP_ACCESS.headlines(teams[key].display,newsContext(key));
       if (request!==newsRequest || key!==teamKey) return;
       $('newsArticles').innerHTML=articles.map(article=>{
         const url=safeURL(article.link);
@@ -504,8 +534,12 @@
     }
     if(home) {
       document.querySelectorAll('[data-network]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.network===kind)));
-      $('homePlaces').innerHTML=watch?(places.slice(0,3).map(v=>card(v)).join('')||'<p>No watch-party listings for this team yet.</p>'):(pins.slice(0,3).map(p=>pinCard(p)).join('')||'<p>No saved tailgate pins yet.</p>');
-      $('networkMore').dataset.view=kind;$('networkMore').textContent=watch?'All watch-party places →':'Open stadium map →';
+      // Most teams have no listings yet. Say so plainly instead of showing an empty map.
+      const none=watch && !!t && !places.length;
+      $('homePlaces').innerHTML=watch?(places.slice(0,3).map(v=>card(v)).join('')||(none?'<div class="empty"><h3>More fan locations are on the way.</h3><p>Check the team or supporter directory for current meetups while we expand this team’s coverage.</p>'+officialLink()+'</div>':'')):(pins.slice(0,3).map(p=>pinCard(p)).join('')||'<p>No saved tailgate pins yet.</p>');
+      $('networkMore').dataset.view=kind;$('networkMore').textContent=watch?'All watch-party places':'Open stadium map';
+      $('networkMap').hidden=caption.hidden=$('networkMore').hidden=none;
+      if(none){controls.hidden=true;return;}
     }
     try {
       const L=library();let entry=networkMaps.get(id);
@@ -539,7 +573,7 @@
       }
       layer.clearLayers();
       for(const row of rows){
-        const detail=row.id?'<br><button class="text-button" data-action="view-pin" data-pin="'+esc(row.id)+'">View details →</button>':'';
+        const detail=row.id?'<br><button class="text-button" data-action="view-pin" data-pin="'+esc(row.id)+'">View details</button>':'';
         const html=watch?watchPopup(row):'<strong>'+esc(row.name)+'</strong>'+detail;
         const options=row.approximate?{radius:7,color:'#67223b',weight:3,fillColor:'#fff',fillOpacity:.85}:
           {radius:7,color:'#fff',weight:2,fillColor:'#94273b',fillOpacity:1};
@@ -560,9 +594,9 @@
     const t=teams[teamKey],keys=Object.values(state.myTeams).filter(k=>own(teams,k));
     const followed=t&&keys.includes(teamKey),previous=t&&state.myTeams[t.category];
     const label=followed?'Remove '+t.display:previous?'Replace '+teams[previous].display+' with '+t.display:'Follow '+(t?.display||'team');
-    $('myTeams').innerHTML='<span class="quiet">My teams · '+keys.length+' of 3</span>'+keys.map(k=>'<button class="my-team" data-team="'+esc(k)+'">'+esc(teams[k].display)+'</button>').join('')+
-      (t?'<button class="button secondary small" data-action="'+(followed?'unfollow-team':'follow-team')+'">'+esc(label)+'</button>':'')+
-      '<button class="text-button" data-action="choose-team">Browse teams</button>';
+    $('myTeams').innerHTML='<span class="quiet">My teams · '+keys.length+' of 3</span>'+keys.map(k=>'<button class="my-team'+(k===teamKey?' selected':'')+'" data-team="'+esc(k)+'"'+(k===teamKey?' aria-current="true"':'')+'>'+badge(k)+esc(teams[k].display)+'</button>').join('')+
+      (t?'<button class="'+(followed?'link-action subtle':previous?'button secondary small':'button small')+'" data-action="'+(followed?'unfollow-team':'follow-team')+'">'+esc(label)+'</button>':'')+
+      '<button class="'+(t?'text-button':'button')+'" data-action="choose-team">'+(t?'Browse teams':'Choose your team')+'</button>';
     $('homeEssentials').innerHTML=essentials();
     if(view==='home')renderNetwork('networkMap',networkKind);
     renderSupport(t);
@@ -604,33 +638,45 @@
     $('homeView').hidden=!['home','give','shop','news','schedule','fans'].includes(view);
     $('watchView').hidden=view!=='watch';$('tailgateView').hidden=view!=='tailgate';$('savedView').hidden=view!=='saved';
     for(const [id,section] of [['networkSection','home'],['myTeams','home'],['shopSection','shop'],['giveSection','give']]) $(id).hidden=view!=='home' && view!==section;
-    const t=teams[teamKey];$('teamContext').textContent=t?t.category+' / '+t.league:'FIND YOUR FANHOOD';
-    $('pageTitle').textContent=view==='home'?(t?t.display+'. Your game day.':'Find your fanhood.'):view==='fans'?'Fans near me':view==='shop'?'Team gear and tickets.':view==='give'?'Support your team.':view==='schedule'?'Game schedule.':view==='news'?'News':view==='tailgate'?'Find your tailgate.':view==='saved'?'Keep your crew’s places close.':t?t.display+'. Anywhere.':'Your team. Your people.';
-    $('pageSubtitle').textContent=view==='home'?'Watch parties. Tailgates. Tickets. Team gear. Your people.':view==='fans'?'Meet local fans of '+(t?.display||'your team')+' and make a game-day plan.':view==='shop'?'Shop gear or find a seat for game day.':view==='give'?'Giving and community links for your team.':view==='schedule'?'Find your game, venue and broadcast.':view==='news'?'The latest team story from each available outlet.':view==='tailgate'?'Your stadium. Your meeting point. One text to your crew.':view==='saved'?'Your watch-party places and tailgate pins, ready for game day.':'Find watch-party venues and fan clubs. Never watch alone.';
+    document.documentElement.dataset.view=view;
+    const t=teams[teamKey];$('teamContext').textContent=t?[t.category,t.league].filter(Boolean).join(' / '):'';
+    $('pageTitle').textContent=view==='home'?(t?t.display+'. Your game day.':'Find your fanhood.'):{watch:'Watch parties',tailgate:'Tailgates',saved:'Saved',schedule:'Schedule',news:'News',fans:'Fans near me',give:'Give',shop:'Shop'}[view];
+    $('pageSubtitle').textContent=view==='home'?'Watch parties. Tailgates. Tickets. Team gear. Your people.':view==='fans'?'Meet local fans of '+(t?.display||'your team')+' and make a game-day plan.':view==='shop'?'Shop gear or find a seat for game day.':view==='give'?'Giving and community links for your team.':view==='schedule'?'Find your game, venue and broadcast.':view==='news'?'The latest team story from each available outlet.':view==='tailgate'?'Your stadium. Your meeting point. One text to your crew.':view==='saved'?'Starred places and tailgate pins, saved to your account. Download the guide before game day to keep them when reception drops.':'Find watch-party venues and fan clubs. Never watch alone.';
+    // The partner banner shares a column with the watch-party map on wide screens, so it is placed before the map is measured.
+    renderSponsor();
     if(['home','give','shop','news','schedule','fans'].includes(view)){renderHome();$('teamNews').hidden=!teamKey || !['home','news'].includes(view);$('gatherings').hidden=!teamKey || view!=='home';}
     if(view==='watch'){renderVenues();if(selectedVenue)showVenue(selectedVenue,false);else clearDetail();}
     if(view==='tailgate' && !new URL(location.href).searchParams.has('ground'))renderTailgate();if(view==='saved')renderSaved();
     root.showLocalNetwork(['home','fans'].includes(view)?teamKey:'',t?.display,view);
     root.showFanGatherings(teamKey,view,new URL(location.href).searchParams);
     window.showGameSchedule(teamKey,t,view);
-    renderSponsor();
   }
   function info(privacy) {
     $('infoTitle').textContent=privacy?'Your information. Your control.':'A better game-day plan.';
-    $('infoContent').innerHTML=privacy?'<h3>Your member account</h3><p>Your team choices, starred locations, and meeting points are saved to your account. Only signed-in members can load the directory and use Fan Map tools.</p><h3>Sharing is your choice</h3><p>Text invitations include walking directions with the pin coordinates. The separate Fan Map link opens the member invitation. Anyone who receives or forwards a link must sign in with a verified Fan Map account to view the details. Existing links are snapshots: deleting your saved copy does not revoke a link already shared.</p><h3>Maps and your location</h3><p>For Fans near you, you can enter a city or request a GPS suggestion. Fan Map rounds the GPS hint and saves the city you select for that team. Members see group totals once ten fans join nearby. You can leave the local network at any time. Map providers receive ordinary requests for the areas you view. Venue maps use Google Maps; tailgate maps use Esri imagery and optional OpenStreetMap tiles. Downloading a pin map requests aerial imagery from USGS. Location is saved to your account only when you save a meeting point. Sharing creates a member-only invitation record.</p><h3>Account required</h3><p>Account registration and email confirmation are required for locations and tools. Public posts and payments are not enabled. A source link or directions button opens an external provider.</p>':'<h3>One team. Your whole game day.</h3><p>Home brings together watch-party discovery, stadium tailgates, merchandise, tickets, sports coverage, and available team-support links.</p><h3>Watch parties</h3><p>Choose your team, search a city, and find its venues or fan clubs. Open a place for its listed address, directions, source, and a link to text your crew.</p><h3>Tailgates</h3><p>A separate satellite map starts at your team’s mapped home stadium or arena. Tap the map to save a meeting point. Add a landmark, text walking directions, and download a pin map while connected for use without Wi-Fi.</p><h3>Directory status</h3><p>“Source checked” means a source was reviewed—not that tonight’s event is guaranteed. “Listed” records still need confirmation. “Needs update” can include an older event or listing. Always check the host’s current plans.</p><h3>Your saved places</h3><p>Stars and meeting points save to your account. Shared links require the recipient to sign in. A public fan board and payments are not connected in this release.</p>';
+    $('infoContent').innerHTML=privacy?'<h3>Your member account</h3><p>Your team choices, starred locations, and meeting points are saved to your account. Only signed-in members can load the directory and use Fan Map tools.</p><h3>Sharing is your choice</h3><p>Text invitations include walking directions with the pin coordinates. The separate Fan Map link opens the member invitation. Anyone who receives or forwards a link must sign in with a verified Fan Map account to view the details. Existing links are snapshots: deleting your saved copy does not revoke a link already shared.</p><h3>Maps and your location</h3><p>For Fans near you, you can enter a city or request a GPS suggestion. Fan Map rounds the GPS hint and saves the city you select for that team. Members see group totals once ten fans join nearby. You can leave the local network at any time. Map providers receive ordinary requests for the areas you view. Venue maps use Google Maps; tailgate maps use Esri imagery and optional OpenStreetMap tiles. Downloading a pin map requests aerial imagery from USGS. Location is saved to your account only when you save a meeting point. Sharing creates a member-only invitation record.</p><h3>Account required</h3><p>Account registration and email confirmation are required for locations and tools. Public posts and payments are not enabled. A source link or directions button opens an external provider.</p><p><a href="/privacy/" target="_blank" rel="noopener">Read the full privacy policy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>':'<h3>One team. Your whole game day.</h3><p>Home brings together watch-party discovery, stadium tailgates, merchandise, tickets, sports coverage, and available team-support links.</p><h3>Watch parties</h3><p>Choose your team, search a city, and find its venues or fan clubs. Open a place for its listed address, directions, source, and a link to text your crew.</p><h3>Tailgates</h3><p>A separate satellite map starts at your team’s mapped home stadium or arena. Tap the map to save a meeting point. Add a landmark, text walking directions, and download a pin map while connected for use without Wi-Fi.</p><h3>Directory status</h3><p>“Source checked” means a source was reviewed—not that tonight’s event is guaranteed. “Listed” records still need confirmation. “Needs update” can include an older event or listing. Always check the host’s current plans.</p><h3>Your saved places</h3><p>Stars and meeting points save to your account. Shared links require the recipient to sign in. A public fan board and payments are not connected in this release.</p>';
     $('infoDialog').showModal();
   }
   function bind() {
     const menu=$('memberMenu'),toggle=$('menuToggle');
+    // Small screens get a tab bar fixed to the bottom edge. It lives outside the sticky header there,
+    // because some mobile browsers misplace fixed elements nested inside sticky ones.
+    const tabs=document.querySelector('.modes'),compact=matchMedia('(max-width:899.98px)');
+    const placeTabs=()=>{if(compact.matches)document.body.append(tabs);else $('teamButton').before(tabs);};
+    compact.addEventListener('change',placeTabs);placeTabs();
+    document.querySelector('.skip').href='#main';
     function setMenu(open,returnFocus=false){
       menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
       if(returnFocus)toggle.focus();
     }
     toggle.onclick=()=>setMenu(menu.hidden);
-    menu.addEventListener('click',event=>{if(event.target.closest('button'))setMenu(false,true);});
+    menu.addEventListener('click',event=>{if(event.target===menu||event.target.closest('button'))setMenu(false,true);});
     document.addEventListener('pointerdown',event=>{if(!toggle.parentElement.contains(event.target))setMenu(false);});
     document.addEventListener('focusin',event=>{if(!toggle.parentElement.contains(event.target))setMenu(false);});
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden){setMenu(false,true);event.preventDefault();}});
+    document.addEventListener('keydown',event=>{
+      if(event.key!=='Escape')return;
+      if(!menu.hidden){setMenu(false,true);event.preventDefault();}
+      else if(view==='watch'&&selectedVenue&&!document.querySelector('dialog[open]')){closeDetail();event.preventDefault();}
+    });
 
     $('supportLinks').addEventListener('error',event=>{
       const img=event.target;
@@ -643,7 +689,7 @@
     $('nearbyToggle').onclick=locateVenues;
     $('nearbyRadius').onchange=()=>{pageLimit=40;renderVenues();};
     $('clearSearch').onclick=()=>{$('venueSearch').value='';$('venueFilter').value='all';updateNearby(null);};
-    $('showMore').onclick=()=>{pageLimit+=40;renderVenues();};$('aboutButton').onclick=()=>info(false);$('privacyButton').onclick=()=>info(true);
+    $('showMore').onclick=()=>{pageLimit+=40;renderVenues();};$('aboutButton').onclick=()=>{setMenu(false,true);info(false);};$('privacyButton').onclick=()=>info(true);
     $('newPin').onclick=()=>openPin();$('recenter').onclick=()=>{const s=currentStadium();if(s&&map)map.setView(s.start,17);};
     $('useLocation').onclick=()=>{
       if(!navigator.geolocation){toast('Location is unavailable. Drop a pin on the map instead.');return;}
@@ -675,7 +721,7 @@
         return;
       }
       if(b.dataset.network){networkKind=b.dataset.network;renderNetwork('networkMap',networkKind);renderSponsor();return;}
-      if(b.dataset.view){view=b.dataset.view;navigate();render();return;}
+      if(b.dataset.view){view=b.dataset.view;navigate();render();root.scrollTo(0,0);return;}
       const action=b.dataset.action,key=b.dataset.key,id=b.dataset.id;
       if(action==='choose-team')openTeams();
       if(action==='follow-team'||action==='unfollow-team')changeFollow(action==='unfollow-team');
@@ -684,7 +730,7 @@
       if(action==='download-guide')downloadGuide();
       if(action==='import-device')importDevice();
       if(action==='share-venue')shareVenue(key,id);
-      if(action==='close-detail'){selectedVenue='';clearDetail();renderVenues();navigate();}
+      if(action==='close-detail')closeDetail();
       if(action==='venue'){if(!findVenue(key,id))return;teamKey=key;view='watch';selectedVenue=id;render();navigate();showVenue(id);}
       const p=b.dataset.pin?getPin(b.dataset.pin):null;
       if(action==='share-pin'&&p)sharePin(p);

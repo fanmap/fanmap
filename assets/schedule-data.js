@@ -56,6 +56,14 @@
     if(game.venue && game.venuePoint)params.set('arenaCenter',game.venuePoint.join(','));
     return '/?'+params.toString();
   }
-  const api={activityUrl,load,readGames,when,mapLink,source,arkansasHomes};
+  // Month, day and weekday block that leads every dated row and card.
+  function dateStub(date,zone){
+    const stub=document.createElement('div');stub.className='stub';
+    for(const [tag,part] of [['span',{month:'short'}],['strong',{day:'numeric'}],['span',{weekday:'short'}]]){
+      const n=document.createElement(tag);n.textContent=date.toLocaleDateString(undefined,{...part,timeZone:zone});stub.append(n);
+    }
+    return stub;
+  }
+  const api={activityUrl,load,readGames,when,mapLink,source,arkansasHomes,dateStub};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.FanSchedules=api;
 })(globalThis);

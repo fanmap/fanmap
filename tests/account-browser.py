@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 BASE=os.environ.get('FANMAP_TEST_URL','http://127.0.0.1:8765')
 OUT=ROOT/'test-results';OUT.mkdir(exist_ok=True)
 BLOCKED=['assets/data/team-base.js','assets/data/team-catalog.js','assets/data/team-stadiums.js','assets/data/verified-locations.js','research/legacy-app.source.txt','research/venue-research.json','research/team-stadiums.json','supabase/migrations/20260909030000_member_access.sql']
-SDK="""window.supabase={createClient(){let signed=localStorage.getItem('test.signed')==='yes';const user={id:'member-a',email:'member@example.com',email_confirmed_at:'2026-09-09',is_anonymous:false};return {async rpc(name,args){if(name==='fanmap_intros'){if(args.action==='enable')sessionStorage.setItem('introNick',args.nickname);if(args.action==='request')sessionStorage.setItem('introSent','yes');return {data:{enabled:!!sessionStorage.introNick,nickname:sessionStorage.introNick,fans:[{id:'peer',name:'Gold Fan',interest:'Watch party',state:sessionStorage.introSent?'sent':'available'}]}}}if(name==='fanmap_city_search')return {data:[{id:4460243,label:'Charlotte, NC, US'}]};if(name==='fanmap_local_invitations')return {data:[]};const key='test.local.'+args.team_key;if(args.operation==='join')sessionStorage.setItem(key,'yes');if(args.operation==='leave')sessionStorage.removeItem(key);return {data:sessionStorage.getItem(key)?{joined:true,city:'Charlotte, NC, US',members:15}:{joined:false}}},auth:{async getUser(){return {data:{user:signed?user:null}}},async getSession(){return {data:{session:signed?{access_token:'verified-test-token'}:null}}},async signInWithOAuth(args){window.testOAuth=args;return {}},async signUp(){return {data:{session:null}}},async signInWithPassword(){signed=true;localStorage.setItem('test.signed','yes');return {}},async signOut(){signed=false;localStorage.removeItem('test.signed');return {}},onAuthStateChange(){return {}},async resetPasswordForEmail(){return {}},async updateUser(){return {}}}}}};"""
+SDK="""window.supabase={createClient(){let signed=localStorage.getItem('test.signed')==='yes';const user={id:'member-a',email:'member@example.com',email_confirmed_at:'2026-09-09',is_anonymous:false};return {async rpc(name,args){if(name==='fanmap_intros'){if(args.action==='enable')sessionStorage.setItem('introNick',args.nickname);if(args.action==='request')sessionStorage.setItem('introSent','yes');return {data:{enabled:!!sessionStorage.introNick,nickname:sessionStorage.introNick,fans:[{id:'peer',name:'Gold Fan',interest:'Watch party',state:sessionStorage.introSent?'sent':'available'}]}}}if(name==='fanmap_city_search')return {data:[{id:4460243,label:'Charlotte, NC, US'}]};if(name==='fanmap_local_invitations')return {data:[]};const key='test.local.'+args.team_key;if(args.operation==='join')sessionStorage.setItem(key,'yes');if(args.operation==='leave')sessionStorage.removeItem(key);return {data:sessionStorage.getItem(key)?{joined:true,city:'Charlotte, NC, US',members:15}:{joined:false}}},auth:{async getUser(){const fail=sessionStorage.getItem('test.authFailure');if(fail==='network')return {data:{user:null},error:{name:'AuthRetryableFetchError',message:'Failed to fetch'}};if(fail==='throw')throw new TypeError('Failed to fetch');if(fail==='revoked')return {data:{user:null},error:{name:'AuthApiError',status:403,message:'User not found'}};return {data:{user:signed?user:null}}},async getSession(){return {data:{session:signed?{access_token:'verified-test-token'}:null}}},async signInWithOAuth(args){window.testOAuth=args;return {}},async signUp(){return {data:{session:null}}},async signInWithPassword(){signed=true;localStorage.setItem('test.signed','yes');return {}},async signOut(){signed=false;localStorage.removeItem('test.signed');return {}},onAuthStateChange(){return {}},async resetPasswordForEmail(){return {}},async updateUser(){return {}}}}}};"""
 CONFIG="window.FANMAP_ACCESS_CONFIG={enabled:true,url:'https://test-project.supabase.co',publishableKey:'publishable_test_key_not_a_secret_123'};"
 
 def guest(browser,name):
@@ -25,6 +25,8 @@ def guest(browser,name):
     page.locator('.field-hero [data-auth-mode="signup"]').click()
     assert page.locator('#authDialog').is_visible() and page.locator('#authForm').is_visible()
     assert page.locator('#authEmail').is_visible()
+    assert page.locator('#authTerms a[href="/terms/"]').is_visible() and page.locator('#authTerms a[href="/privacy/"]').is_visible()
+    assert page.locator('#authPasswordHint').is_visible() and page.locator('#authPassword').get_attribute('minlength')=='8'
     page.locator('[data-close-auth]').click();page.screenshot(path=str(OUT/(name+'-guest.png')),full_page=True)
     for path in BLOCKED:assert ctx.request.get(BASE+'/'+path).status in [401,403,404],path
     for route in ['/?view=tailgate&team=arkansas','/?view=watch&venue=dallas','/?share=055dcf51-021b-4ff8-aa55-3bd9261208be','/app.html?view=tailgates','/app/?view=watch']:
@@ -34,6 +36,12 @@ def guest(browser,name):
     assert '#pin=' not in page.url and page.locator('#pinList').inner_text()==''
     for width in [320,375,390,768,1024,1440]:
         page.set_viewport_size({'width':width,'height':900});assert not page.evaluate('document.documentElement.scrollWidth>window.innerWidth+2'),width
+    assert page.locator('.guest-footer a[href="/privacy/"]').count()==1 and page.locator('.guest-footer a[href="/terms/"]').count()==1
+    for path,title in [('/privacy/','Privacy Policy'),('/terms/','Terms of Use')]:
+        for width in [320,1440]:
+            page.set_viewport_size({'width':width,'height':900});page.goto(BASE+path)
+            assert page.locator('h1').inner_text()==title and not page.evaluate('document.documentElement.scrollWidth>window.innerWidth+2'),(path,width)
+    assert ctx.request.get(BASE+'/sitemap.xml').status==200 and 'Sitemap: https://fanmap.com/sitemap.xml' in ctx.request.get(BASE+'/robots.txt').text()
     assert errors==[],errors
     page.goto(BASE+'/?recover=1',wait_until='networkidle')
     assert page.locator('#authEmail').is_visible() and not page.locator('#authPassword').is_visible()
@@ -57,6 +65,7 @@ def guest(browser,name):
     page.goto(BASE+'/reset/#type=recovery&access_token=test-only')
     assert '#' not in page.url
     page.route('**/auth/v1/user',lambda r:r.fulfill(json={}))
+    assert page.locator('[name=password]').get_attribute('minlength')=='8'
     page.locator('[name=password]').fill('a-test-password-only')
     with page.expect_request('**/auth/v1/user') as update:
         page.get_by_role('button',name='Save password').click()
@@ -87,7 +96,10 @@ def member(browser,name,denied=False):
         elif data['action']=='save-state':state=data['state'];body={'saved':True}
         else:body={'id':'055dcf51-021b-4ff8-aa55-3bd9261208be'}
         route.fulfill(status=200,headers=headers,json=body)
-    page.route('**/functions/v1/team-news?*',lambda r:r.fulfill(json={'articles':[{'title':'Game preview','publisher':'ESPN','link':'https://www.espn.com/','published':'2026-11-29'}]}))
+    news_urls=[]
+    def news(route):
+        news_urls.append(route.request.url);route.fulfill(json={'articles':[{'title':'Game preview','publisher':'ESPN','link':'https://www.espn.com/','published':'2026-11-29'}]})
+    page.route('**/functions/v1/team-news?*',news)
     page.route('https://test-project.supabase.co/functions/v1/fanmap-access',api)
     page.route('**/auth/v1/settings',lambda r:r.fulfill(json={'external':{'google':True,'apple':True,'facebook':False}}))
     page.goto(BASE+'/?team=arkansas&event=invited',wait_until='networkidle')
@@ -106,12 +118,31 @@ def member(browser,name,denied=False):
         page.wait_for_selector('#main:not([hidden])')
         page.locator('[data-action="follow-team"]').click()
         page.locator('[data-action="unfollow-team"]').wait_for()
+        # Phones get the four main places in a bar on the bottom edge. Everything else is under More.
+        bar=page.locator('nav.modes');box=bar.bounding_box()
+        assert page.evaluate("document.querySelector('.modes').parentElement===document.body")
+        assert box['width']==390 and abs(box['y']+box['height']-844)<1
+        for label in ['Home','Watch','Tailgates','Saved','More']:assert bar.get_by_role('button',name=label,exact=True).is_visible()
+        assert page.locator('#pageTitle').text_content()=='Arkansas. Your game day.' and page.locator('#myTeams .my-team.selected').inner_text()=='Arkansas'
+        assert page.evaluate("parseFloat(getComputedStyle(document.body).paddingBottom)")>=box['height']
         def browse(key,label):
             page.locator('#teamButton').click()
             page.locator('#teamSearch').fill(label)
             page.locator('#teamResults [data-team="'+key+'"]').click()
         browse('nfl-nfl-dallas-cowboys','Dallas Cowboys')
         assert state['myTeams']=={'College':'arkansas'}
+        from urllib.parse import parse_qs,urlsplit
+        # Teams without a hand-verified store link still carry the partner id Fanatics requires.
+        fallback=parse_qs(urlsplit(page.locator('#homeEssentials a').first.get_attribute('href')).query)
+        assert fallback['partnerpropertyid']==['8000432'] and fallback['subId1']==['nfl-nfl-dallas-cowboys'] and 'Dallas Cowboys' in fallback['u'][0].replace('%20',' ')
+        # News requests say which sport this is and which look-alike team names to ignore.
+        asked=parse_qs(urlsplit(next(u for u in news_urls if 'team=Arkansas' in u)).query)
+        assert asked['sport']==['college sports'] and 'Arkansas State' in asked['not'][0].split('|') and 'strict' not in asked
+        with page.expect_request(lambda r:'team-news' in r.url and 'team=Chiefs' in r.url) as rugby:
+            browse('rugby-super-rugby-pacific-chiefs','Chiefs')
+        asked=parse_qs(urlsplit(rugby.value.url).query)
+        assert asked['sport']==['rugby'] and asked['strict']==['1'] and set(asked['not'][0].split('|'))=={'Kansas City Chiefs','Exeter Chiefs'}
+        browse('nfl-nfl-dallas-cowboys','Dallas Cowboys')
         page.locator('[data-action="follow-team"]').click()
         page.locator('[data-action="unfollow-team"]').wait_for()
         assert state['myTeams']=={'College':'arkansas','NFL':'nfl-nfl-dallas-cowboys'}
@@ -125,9 +156,13 @@ def member(browser,name,denied=False):
         assert state['myTeams']=={'NFL':'nfl-nfl-dallas-cowboys'}
         oregon=payload['teams']['college-big-ten-oregon']['chapters']
         assert oregon and all(v.get('lat') is not None and v.get('lng') is not None for v in oregon)
-        def open_watch():
-            page.locator('#menuToggle').click()
-            page.locator('nav [data-view="watch"]').click()
+        def go(view):
+            target=page.locator('nav [data-view="'+view+'"]')
+            if not target.is_visible():page.locator('#menuToggle').click()
+            target.click()
+            assert page.evaluate('document.documentElement.dataset.view')==view and page.locator('#memberMenu').is_hidden()
+            assert target.get_attribute('aria-current')=='page'
+        def open_watch():go('watch')
         expected=f'{len(oregon)} of {len(oregon)} listings on the map.'
         assert expected in page.locator('#networkCaption').inner_text()
         open_watch()
@@ -163,18 +198,19 @@ def member(browser,name,denied=False):
             'broadcasts':[{'media':{'shortName':'ESPN'}}], 'status':{'type':{'state':'pre'}}}]}
         page.route('https://photon.komoot.io/api/**',lambda r:r.fulfill(json={'features':[{'properties':{'name':'Rupp Arena','city':'Lexington','state':'KY','country':'United States'},'geometry':{'coordinates':[-84.502,38.049]}}]}))
         page.route('**/mens-college-basketball/teams/8/schedule*',lambda r:r.fulfill(json={'team':{'id':'8'},'events':[fixture,dict(fixture,id='test-game-2',name='Second game')]}))
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="schedule"]').click()
+        go('schedule')
         page.locator('#gameSport').select_option('mbb')
         page.locator('#fixtureList').get_by_text('Arkansas at Kentucky').wait_for()
         assert 'Away' in page.locator('#fixtureList').inner_text() and 'ESPN' in page.locator('#fixtureList').inner_text()
         for width in [320,390,768,932]:
             page.set_viewport_size({'width':width,'height':844})
             assert page.locator('#fixtureList').evaluate('list => { const [a,b] = Array.from(list.children, c=>c.getBoundingClientRect()); return a.bottom <= b.top && a.left === b.left && list.scrollWidth <= list.clientWidth+1; }')
+            page.wait_for_function("!!document.querySelector('.modes').closest('header')===(innerWidth>=900)")
             for view in ['home','news','shop','give','saved','tailgate','watch','schedule']:
-                page.locator('#menuToggle').click()
-                page.locator('nav [data-view="'+view+'"]').click()
+                go(view)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(width,view)
+                title=page.locator('#pageTitle').text_content()
+                assert title==('Arkansas. Your game day.' if view=='home' else {'news':'News','shop':'Shop','give':'Give','saved':'Saved','tailgate':'Tailgates','watch':'Watch parties','schedule':'Schedule'}[view]),(view,title)
                 if view=='news':
                     assert page.locator('#newsArticles').evaluate("n=>getComputedStyle(n).gridAutoFlow==='row' && n.scrollWidth<=n.clientWidth+1")
         page.set_viewport_size({'width':390,'height':844})
@@ -211,12 +247,13 @@ def member(browser,name,denied=False):
             assert events[-1]['kind']==kind
             if view=='tailgate':
                 assert events[-1]['address']=='38.050000,-84.510000'
+                listed=page.locator('#gatheringList').inner_text()
+                assert 'Meet at the map pin' in listed and '38.05' not in listed
                 assert 'walking' in page.locator('#gatheringList').get_by_role('link',name='Directions',exact=True).get_attribute('href')
                 assert '38.050000%2C-84.510000' in page.locator('#gatheringList').get_by_role('link',name='Directions',exact=True).get_attribute('href')
             page.go_back()
         events.clear()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="home"]').click()
+        go('home')
         local=page.locator('#localNetwork')
         assert '0 fans' not in local.inner_text()
         local.get_by_role('button',name='Choose my city').click()
@@ -224,8 +261,7 @@ def member(browser,name,denied=False):
         local.get_by_role('button',name='Search cities').click()
         local.get_by_role('button',name='Charlotte, NC, US').click()
         page.wait_for_function("document.querySelector('#localSummary').textContent.includes('15 Arkansas fans')")
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="fans"]').click()
+        go('fans')
         local.get_by_placeholder('Nickname').fill('Rodeo')
         local.get_by_role('button',name='Open to introductions').click()
         local.get_by_role('button',name='Say hello').click()
@@ -234,13 +270,16 @@ def member(browser,name,denied=False):
         assert page.locator('#gatheringDialog').is_visible()
         assert 'local fan network' in page.locator('#gatheringError').inner_text()
         page.locator('#closeGathering').click()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="home"]').click()
+        go('home')
         local.get_by_role('button',name='Leave local network').click()
         local.get_by_role('button',name='Choose my city').wait_for()
         assert page.locator('#memberMenu').is_hidden()
         page.locator('#menuToggle').click();page.keyboard.press('Escape')
         assert page.locator('#menuToggle').get_attribute('aria-expanded')=='false'
+        page.locator('#menuToggle').click()
+        assert page.locator('#memberMenu').get_by_role('button',name='How Fan Map works').is_visible()
+        page.mouse.click(195,120)
+        assert page.locator('#memberMenu').is_hidden() and page.evaluate('document.documentElement.dataset.view')=='home'
         page.wait_for_selector('#networkMap.leaflet-container')
         assert 'Farrell' in page.locator('#pageSponsor').inner_text()
         page.locator('[data-network="tailgate"]').click()
@@ -249,12 +288,10 @@ def member(browser,name,denied=False):
         page.wait_for_function("document.querySelector('#pageSponsor img')?.naturalWidth > 0")
         page.locator('[data-network="watch"]').click()
         page.evaluate("window.FANMAP_SPONSORS=[{kind:'complimentary',team:'arkansas',pages:['watch'],city:'Dallas',name:'Test venue',url:'https://example.com/'}]")
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="watch"]').click()
+        go('watch')
         partner=page.locator('#pageSponsor a')
         assert partner.is_visible() and partner.get_attribute('target')=='_blank' and 'complimentary' not in partner.inner_text().lower()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="home"]').click()
+        go('home')
         assert not page.locator('#pageSponsor').is_visible()
         tile=page.locator('#networkMap img.leaflet-tile').first
         assert tile.get_attribute('referrerpolicy')=='strict-origin'
@@ -262,27 +299,28 @@ def member(browser,name,denied=False):
         assert page.locator('#networkMap path').count()>0
         page.locator('[data-network="tailgate"]').click()
         assert 'saved tailgate pins' in page.locator('#networkCaption').inner_text()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="give"]').click()
-        assert 'ALUMNI NETWORK' in page.locator('#supportLinks').inner_text()
+        go('give')
+        assert 'Alumni network' in page.locator('#supportLinks').inner_text()
         assert page.locator('#supportLinks a img').count()==3
         assert 'arkansasrazorbacks.com/wp-content' not in page.locator('#publicHome').inner_html()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="shop"]').click()
+        go('shop')
         assert page.locator('#homeEssentials a img').count()==2
         assert 'fanatics.frgimages.com' in page.locator('#homeEssentials img').first.get_attribute('src')
         assert 'stubhub.com' in page.locator('#homeEssentials img').last.get_attribute('src')
+        gear=page.locator('#homeEssentials a').first.get_attribute('href')
+        assert 'partnerpropertyid=8000432' in gear and 'subId1=arkansas' in gear
         page.locator('#menuToggle').click()
         page.get_by_role('navigation',name='Explore Fan Map').get_by_role('button',name='News',exact=True).click()
         assert page.locator('#newsArticles img').count()==0
         assert page.locator('#newsArticles').get_by_role('link',name='ESPN',exact=False).is_visible()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="home"]').click()
+        go('home')
         page.locator('#hostGathering').click();form=page.locator('#gatheringForm')
         for field,value in {'title':'Arkansas game night','place':'Alumni hall','address':'100 Main St, Fayetteville','starts_at':'2035-11-20T18:00'}.items():form.locator('[name="'+field+'"]').fill(value)
         form.locator('button[type=submit]').click()
         page.get_by_role('button',name='Going',exact=True).click()
         page.wait_for_selector('#gatheringList [aria-pressed=true]')
+        assert page.locator('#gatheringList .stub strong').inner_text()=='20'
+        assert page.locator('#gatheringList [role=group][aria-label="Your RSVP"] button').count()==3
         page.get_by_role('button',name='Share watch party').click()
         from urllib.parse import urlsplit,parse_qs
         target=page.locator('#shareURL').input_value()
@@ -292,8 +330,7 @@ def member(browser,name,denied=False):
         assert page.get_by_role('button',name='Copy for Instagram').is_visible()
         page.locator('[data-close="shareDialog"]').click()
         assert '1 going' in page.locator('#gatheringList').inner_text()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="watch"]').click()
+        go('watch')
         ctx.grant_permissions(['geolocation']);ctx.set_geolocation({'latitude':32.82,'longitude':-96.77})
         page.locator('#nearbyToggle').click();page.wait_for_selector('#nearbyRange:visible')
         page.locator('#nearbyRadius').select_option('5')
@@ -301,10 +338,24 @@ def member(browser,name,denied=False):
         page.locator('#nearbyToggle').click()
         page.locator('#venueSearch').fill('Barcadia')
         page.locator('#venueList [data-action="venue"]').first.click();assert 'Barcadia' in page.locator('#watchDetail').inner_text()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="tailgate"]').click();page.wait_for_selector('#tailgateMap.leaflet-container')
+        sheet=page.locator('#watchDetail').bounding_box();top=page.locator('header.topbar').bounding_box();tabs=page.locator('nav.modes').bounding_box()
+        assert sheet['width']==390 and abs(sheet['y']-top['y']-top['height'])<1 and abs(sheet['y']+sheet['height']-tabs['y'])<1
+        assert page.evaluate('document.activeElement.textContent')=='Close place details' and 'venue=' in page.url
+        page.keyboard.press('Escape')
+        assert page.locator('#watchDetail').is_hidden() and 'venue=' not in page.url
+        assert page.evaluate("document.activeElement.classList.contains('venue-title')")
+        page.locator('#venueList [data-action="venue"]').first.click()
+        page.locator('#watchDetail [data-action="save"]').click()
+        page.wait_for_selector('#watchDetail [data-action="save"][aria-pressed=true]')
+        page.locator('#watchDetail [data-action="close-detail"]').click()
+        go('saved')
+        assert 'Barcadia' in page.locator('#savedVenues').inner_text() and page.locator('#savedVenues .card-team').inner_text()=='Arkansas'
+        assert page.locator('#savedVenues .venue-card.selected').count()==0
+        go('tailgate');page.wait_for_selector('#tailgateMap.leaflet-container')
         page.locator('#newPin').click();page.locator('#pinName').fill('Test crew');page.locator('#pinNote').fill('Gate instructions');page.locator('#pinForm button[type="submit"]').click()
         page.wait_for_selector('#pinList .pin-card')
+        import re
+        assert 'Test crew' in page.locator('#pinList').inner_text() and not re.search(r'\d\.\d{4}',page.locator('#pinList').inner_text())
         import base64
         tile=page.evaluate("() => {const c=document.createElement('canvas');const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,150,150);g.fillStyle='black';g.fillRect(150,0,150,150);return c.toDataURL().split(',')[1]}")
         page.route('**/USGSImageryOnly/MapServer/export?*',lambda r:r.fulfill(content_type='image/png',body=base64.b64decode(tile)))
@@ -319,9 +370,43 @@ def member(browser,name,denied=False):
     assert errors==[],errors
     ctx.close();print(name+': PASS '+('server denial overrides client session' if denied else 'member UI, private-data adapter, opaque share, and logout (test doubles)'))
 
+def offline(browser,name):
+    """A dropped connection must keep a member signed in. A session the server rejects must not."""
+    ctx=browser.new_context(viewport={'width':390,'height':844});page=ctx.new_page();errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.route('**/assets/access-config.js*',lambda r:r.fulfill(content_type='application/javascript',body=CONFIG))
+    page.route('**/assets/vendor/supabase-2.115.0.js',lambda r:r.fulfill(content_type='application/javascript',body=SDK))
+    payload=json.loads((ROOT/'_private/member-payload.json').read_text())
+    def api(route):
+        headers={'Access-Control-Allow-Origin':BASE,'Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'private, no-store'}
+        if route.request.method=='OPTIONS':route.fulfill(status=204,headers=headers);return
+        action=route.request.post_data_json['action']
+        route.fulfill(status=200,headers=headers,json={'payload':payload,'state':{},'sharedPin':None} if action=='bootstrap' else {'events':[]} if action=='gatherings' else {'saved':True})
+    page.route('**/functions/v1/team-news?*',lambda r:r.fulfill(json={'articles':[]}))
+    page.route('https://test-project.supabase.co/functions/v1/fanmap-access',api)
+    page.route('**/auth/v1/settings',lambda r:r.fulfill(json={'external':{'email':True}}))
+    page.clock.install()
+    page.goto(BASE,wait_until='networkidle');page.locator('.field-hero [data-auth-mode="signin"]').click()
+    assert page.locator('#authTerms').is_visible() and not page.locator('#authPasswordHint').is_visible()
+    page.locator('#authEmail').fill('test@example.com');page.locator('#authPassword').fill('test-account-password');page.locator('#authSubmit').click()
+    page.wait_for_selector('#main:not([hidden])')
+    for failure in ['network','throw']:
+        page.evaluate("mode => sessionStorage.setItem('test.authFailure',mode)",failure)
+        page.clock.fast_forward(61000);page.wait_for_timeout(400)
+        assert page.locator('#main').is_visible() and page.evaluate('!!window.FANMAP_PRIVATE_DATA'),'Signed out by a '+failure+' failure'
+    page.evaluate("sessionStorage.setItem('test.authFailure','revoked')")
+    page.clock.fast_forward(61000);page.wait_for_selector('#publicHome:visible')
+    assert not page.locator('#main').is_visible() and not page.evaluate('!!window.FANMAP_PRIVATE_DATA')
+    assert errors==[],errors
+    ctx.close();print(name+': PASS dropped connection keeps the member signed in; rejected session signs out')
+
 with sync_playwright() as p:
     engine=os.environ.get('FANMAP_BROWSER','chromium');args={'headless':True}
     if os.environ.get('FANMAP_BROWSER_PATH'):args['executable_path']=os.environ['FANMAP_BROWSER_PATH']
     browser=getattr(p,engine).launch(**args)
-    try:guest(browser,engine);member(browser,engine);member(browser,engine,True)
+    only=os.environ.get('FANMAP_ONLY')
+    try:
+        if only in (None,'guest'):guest(browser,engine)
+        if only in (None,'member'):member(browser,engine);member(browser,engine,True)
+        if only in (None,'offline'):offline(browser,engine)
     finally:browser.close()

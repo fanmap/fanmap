@@ -1,26 +1,4 @@
-alter table public.fanmap_local_fans add column intro_alias text check(char_length(intro_alias) between 2 and 30),
- add column intro_id uuid not null default gen_random_uuid() unique;
-create table public.fanmap_introductions (
- team text not null, sender uuid not null references auth.users on delete cascade,
- recipient uuid not null references auth.users on delete cascade, status text not null check(status in ('pending','accepted','closed')),
- sender_event uuid references public.fanmap_gatherings on delete set null, recipient_event uuid references public.fanmap_gatherings on delete set null,
- check(sender<>recipient)
-);
-create unique index fanmap_intro_pair on public.fanmap_introductions(team,least(sender,recipient),greatest(sender,recipient));
-alter table public.fanmap_introductions enable row level security;
-revoke all on public.fanmap_introductions from public,anon,authenticated;
-create function public.fanmap_close_introductions() returns trigger language plpgsql security definer set search_path='' as $$
-begin
- update public.fanmap_introductions set status='closed',sender_event=null,recipient_event=null
- where team=old.team and old.member_id in(sender,recipient);
- return null;
-end $$;
-create trigger local_intro_leave after delete on public.fanmap_local_fans for each row execute function public.fanmap_close_introductions();
-create trigger local_intro_pause after update on public.fanmap_local_fans for each row
- when (old.city<>new.city or (old.intro_alias is not null and new.intro_alias is null)) execute function public.fanmap_close_introductions();
-revoke all on function public.fanmap_close_introductions() from public,anon,authenticated;
-
-create function public.fanmap_intros(team_key text,action text default 'read',nickname text default null,peer uuid default null,event_id uuid default null)
+create or replace function public.fanmap_intros(team_key text,action text default 'read',nickname text default null,peer uuid default null,event_id uuid default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare uid uuid:=auth.uid(); mine public.fanmap_local_fans; other_id uuid; home public.fanmap_cities; cards jsonb;
 begin
@@ -67,5 +45,3 @@ begin
  ) item;
  return jsonb_build_object('enabled',true,'nickname',mine.intro_alias,'fans',cards);
 end $$;
-revoke all on function public.fanmap_intros(text,text,text,uuid,uuid) from public,anon,authenticated;
-grant execute on function public.fanmap_intros(text,text,text,uuid,uuid) to authenticated;

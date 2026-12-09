@@ -2,15 +2,25 @@ import { createClient } from 'npm:@supabase/supabase-js@2.115.0';
 import { createHandler } from './handler.mjs';
 import giveImages from './give-images.json' with { type: 'json' };
 import { sessionId } from './session.mjs';
+import { createPayloadReader } from './payload-cache.mjs';
 // Service key is read only in the deployed Edge Function, never in the browser.
 const url = Deno.env.get('SUPABASE_URL');
 const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 if (!url || !key) throw new Error('Backend configuration is missing.');
 const admin = createClient(url, key, {auth:{persistSession:false, autoRefreshToken:false}});
-async function readPayload() {
-  const {data,error} = await admin.from('fanmap_member_payload').select('payload').eq('id','directory').maybeSingle();
-  if(error)throw error;return data?.payload ? {...data.payload,giveImages} : null;
-}
+// The directory changes only when it is imported again. Keep the parsed copy between requests
+// and ask the database only whether its stamp has moved.
+const readPayload = createPayloadReader({
+  async readStamp() {
+    const {data,error} = await admin.from('fanmap_member_payload').select('updated_at').eq('id','directory').maybeSingle();
+    if(error)throw error;return data?.updated_at ?? null;
+  },
+  async readPayload() {
+    const {data,error} = await admin.from('fanmap_member_payload').select('payload,updated_at').eq('id','directory').maybeSingle();
+    if(error)throw error;return data?.payload ? {payload:data.payload,stamp:data.updated_at} : null;
+  },
+  decorate: (payload: Record<string, unknown>) => ({...payload,giveImages}),
+});
 Deno.serve(createHandler({
   async verify(token: string) {
     // getUser validates the token with Auth. Never authorize from decoded claims
