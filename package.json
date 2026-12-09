@@ -1,0 +1,16 @@
+{
+  "name": "fanmap",
+  "private": true,
+  "description": "Fan Map website, server functions and tests",
+  "scripts": {
+    "build": "node scripts/build-member-data.cjs && node scripts/build-public.cjs",
+    "pretest": "npm run build",
+    "test": "node --test \"tests/*.mjs\" \"tests/*.cjs\"",
+    "test:browser": "python tests/account-browser.py",
+    "directory:fingerprint": "node scripts/directory-fingerprint.cjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "jsdom": "^31.0.1"
+  }
+}
