@@ -1,9 +1,11 @@
 import { XMLParser } from 'npm:fast-xml-parser@5.12.1';
+import { createLimiter, createMatcher, readRequest } from './match.mjs';
 
 const permitted = new Set(['https://fanmap.com','https://www.fanmap.com']);
 const parser = new XMLParser({ignoreAttributes:false, processEntities:false});
 type Article = {title:string, publisher:string, link:string, published:string, image:string};
 const cache = new Map<string,{at:number, articles:Article[]}>();
+const allow = createLimiter();
 function label(value:unknown) {
   return typeof value === 'string' ? value.replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').slice(0,250) : '';
 }
@@ -25,11 +27,18 @@ Deno.serve(async req => {
     if (!auth.ok) return reply({error:'Please sign in again.'},401);
     const user=await auth.json();
     if (!user.email_confirmed_at || user.is_anonymous) return reply({error:'Verify your email to continue.'},403);
+    if (!allow(String(user.id))) return reply({error:'Too many requests. Please try again shortly.'},429);
   } catch {return reply({error:'Unable to verify session.'},503);}
-  const team=new URL(req.url).searchParams.get('team')?.trim();
-  if (!team || !/^[\p{L}\p{M}\p{N} .&'’()/-]{2,100}$/u.test(team)) return reply({error:'Choose a team.'},400);
-  const key=team.toLowerCase(), stored=cache.get(key);
+  const request=readRequest(new URL(req.url).searchParams);
+  if (!request) return reply({error:'Choose a team.'},400);
+  const {team,sport,ignore,strict}=request;
+  const key=team.toLowerCase(), cacheKey=[key,sport.toLowerCase(),strict?'strict':''].join('|'), stored=cache.get(cacheKey);
   if (stored && Date.now()-stored.at<900000) return reply({articles:stored.articles});
+  const terms=key==='arkansas'?['arkansas','razorbacks','razorback','hogs']:[team];
+  // Whole-word matching that sets aside longer names containing this one, such as Georgia Tech for Georgia.
+  const mentionsTeam=createMatcher(terms,ignore);
+  // The sport keeps a search for "Chiefs" on rugby or on the NFL. Arkansas keeps its tuned query.
+  const topic=key==='arkansas'?'sports':(sport||'sports');
   const outlets=[
     {name:'ESPN',site:'espn.com',rss:'https://www.espn.com/espn/rss/news'},
     {name:'Yahoo Sports',site:'sports.yahoo.com',rss:'https://sports.yahoo.com/rss/'},
@@ -47,17 +56,18 @@ Deno.serve(async req => {
   }
   const results=await Promise.all(outlets.map(async outlet=>{
     const search=new URL('https://www.bing.com/news/search');
-    const terms=key==='arkansas'?['arkansas','razorbacks','razorback','hogs']:[key];
-    search.search=new URLSearchParams({q:team+' sports site:'+outlet.site,format:'rss',sortbydate:'1'}).toString();
+    search.search=new URLSearchParams({q:team+' '+topic+' site:'+outlet.site,format:'rss',sortbydate:'1'}).toString();
     const feeds=await Promise.allSettled([items(outlet.rss),items(search.href)]);
     const candidates:Article[]=[];
     feeds.forEach((feed,index)=>{
       if(feed.status!=='fulfilled')return;
+      // A name shared across sports is trusted only in the sport-specific search, not the outlet's general feed.
+      if(strict && index===0)return;
       for(const row of feed.value) {
         const title=label(row.title),time=Date.parse(row.pubDate);
         let link=String(row.link||'').replace(/&amp;/g,'&');
         const headline=title.toLowerCase();
-        if(!terms.some(term=>headline.includes(term)) || (key==='arkansas' && /arkansas[–— -]+(?:state|st\b|pine bluff|little rock|monticello|fort smith|tech)|central arkansas|southern arkansas/i.test(headline) && !headline.includes('razorback')))continue;
+        if(!mentionsTeam(title) || (key==='arkansas' && /arkansas[–— -]+(?:state|st\b|pine bluff|little rock|monticello|fort smith|tech)|central arkansas|southern arkansas/i.test(headline) && !headline.includes('razorback')))continue;
         if(/\bbox score\b|\blive score\b|\bplay-by-play\b/i.test(title))continue;
         if(!title || !Number.isFinite(time) || time>Date.now()+300000)continue;
         let dest;
@@ -111,5 +121,5 @@ Deno.serve(async req => {
   const articles=results.filter((row):row is Article=>!!row).sort((a,b)=>Date.parse(b.published)-Date.parse(a.published));
   if(!articles.length)return reply({articles:[],message:'No matching stories available.'});
   if(cache.size>=650)cache.delete(cache.keys().next().value!);
-  cache.set(key,{at:Date.now(),articles});return reply({articles});
+  cache.set(cacheKey,{at:Date.now(),articles});return reply({articles});
 });

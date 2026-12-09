@@ -34,7 +34,7 @@ begin
    update public.fanmap_local_fans set intro_alias=null where member_id=uid and team=team_key returning * into mine;
  elsif action<>'read' then
    select m.member_id into other_id from public.fanmap_local_fans m join public.fanmap_cities c on c.id=m.city
-    where m.team=$1 and m.intro_id=peer and m.intro_alias is not null and m.member_id<>uid
+    where m.team=team_key and m.intro_id=peer and m.intro_alias is not null and m.member_id<>uid
     and public.fanmap_city_distance(home.lat,home.lon,c.lat,c.lon)<=25;
    if mine.intro_alias is null or other_id is null then raise exception 'This introduction is unavailable.'; end if;
    if action='request' then
@@ -61,7 +61,7 @@ begin
    from public.fanmap_local_fans m join public.fanmap_cities c on c.id=m.city
    left join public.fanmap_introductions p on p.team=m.team and least(uid,m.member_id)=least(p.sender,p.recipient) and greatest(uid,m.member_id)=greatest(p.sender,p.recipient)
    left join public.fanmap_gatherings g on p.status='accepted' and g.id=case when p.sender=uid then p.recipient_event else p.sender_event end and not g.cancelled and g.starts_at>now()
-   where m.team=$1 and m.member_id<>uid and m.intro_alias is not null and p.status is distinct from 'closed'
+   where m.team=team_key and m.member_id<>uid and m.intro_alias is not null and p.status is distinct from 'closed'
     and c.lat between home.lat-0.37 and home.lat+0.37 and public.fanmap_city_distance(home.lat,home.lon,c.lat,c.lon)<=25
    order by priority,m.intro_alias,m.intro_id limit 100
  ) item;
