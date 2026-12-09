@@ -7,7 +7,7 @@
   }
   function el(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
   function link(label,url){const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='button secondary small';return a;}
-  function btn(label,fn){const b=el('button',label);b.type='button';b.className='button secondary small';b.onclick=fn;return b;}
+  function btn(label,fn,style='button secondary small'){const b=el('button',label);b.type='button';b.className=style;b.onclick=fn;return b;}
   function viewVenue(query,game){
     const pane=$('gameVenuePreview');pane.replaceChildren();$('homePinWorkspace').hidden=true;
     const frame=document.createElement('iframe');frame.title='Map search for '+query;frame.className='venue-embed';
@@ -24,19 +24,20 @@
     if(past)games.reverse();
     const list=$('fixtureList');list.replaceChildren();
     for(const g of games){
-      const card=el('article','');card.className='venue-card';
-      card.append(el('small',g.site+' · '+api.when(g)),el('h3',g.name),el('p',[g.venue,g.city].filter(Boolean).join(' · ')||'Venue to be announced'),el('p',g.networks.length?'TV / stream · '+g.networks.join(', '):'TV / stream not listed'));
+      const card=el('article',''),body=el('div',''),date=new Date(g.date);card.className='fixture';
+      const time=g.timeKnown?date.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'Time TBD';
+      body.append(el('small',g.site+' · '+time),el('h3',g.name),el('p',[g.venue,g.city].filter(Boolean).join(' · ')||'Venue to be announced'),el('p',g.networks.length?'TV / stream · '+g.networks.join(', '):'TV / stream not listed'));
+      if(g.status&&!/scheduled/i.test(g.status))body.append(el('small',g.status));
       const actions=el('div','');actions.className='actions';
-      if(g.venue)actions.append(btn('Venue map',()=>viewVenue([g.venue,g.city].filter(Boolean).join(', '),g)));
       if(!past&&!/cancel|postpon/i.test(g.status)){
         for(const [view,label] of [['watch','Watch parties'],['tailgate','Tailgates']]){
           const a=el('a',label);a.href=api.activityUrl(key,view,g);a.className='button secondary small';
           a.dataset.gamePage='';actions.append(a);
         }
       }
-      if(g.source)actions.append(link('Game details',g.source));
-      if(g.status&&!/scheduled/i.test(g.status))card.append(el('small',g.status));
-      card.append(actions);list.append(card);
+      if(g.venue)actions.append(btn('Venue map',()=>viewVenue([g.venue,g.city].filter(Boolean).join(', '),g),'link-action'));
+      if(g.source){const details=link('Game details ↗',g.source);details.className='link-action';actions.append(details);}
+      body.append(actions);card.append(api.dateStub(date,g.timeKnown?undefined:'UTC'),body);list.append(card);
     }
     if(!games.length)list.append(el('p',past?'No results listed for this season.':'No upcoming games listed for this season.'));
   }
@@ -52,7 +53,7 @@
       const c=await catalog();if(run!==generation)return;
       const supported=c.teams[key]||{}, codes=Object.keys(supported);
       sport=supported[sport]?sport:codes[0]||'';
-      const selector=$('gameSport');selector.replaceChildren(...codes.map(k=>new Option(c.sports[k].label,k)));selector.value=sport;
+      const selector=$('gameSport');selector.replaceChildren(...codes.map(k=>new Option(c.sports[k].label,k)));selector.value=sport;selector.parentElement.hidden=codes.length<2;
       $('fixtureControls').hidden=!codes.length;venues();
       const fallback=$('fixtureSource');fallback.href=api.source(team);fallback.textContent='Find fixtures and broadcasts ↗';
       if(!codes.length){$('fixtureStatus').textContent='Use the league or team listing for current fixtures and broadcast details.';return;}

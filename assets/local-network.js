@@ -3,9 +3,9 @@
   const section=$('localNetwork'), actions=$('localActions'), form=$('cityForm'), options=$('cityChoices');
   let team='',display='',page='',version=0,sequence=0;
   const rpc=(name,args)=>window.FANMAP_ACCESS.networkRpc(name,args);
-  function button(container,label,handler) {
+  function button(container,label,handler,quiet=false) {
     const b=document.createElement('button');
-    b.type='button';b.className='button secondary small';b.textContent=label;b.onclick=handler;container.append(b);return b;
+    b.type='button';b.className=quiet?'link-action':'button secondary small';b.textContent=label;b.onclick=handler;container.append(b);return b;
   }
   function chooseCity(){
     form.hidden=false;options.replaceChildren();$('localNotice').textContent='';$('cityName').focus();
@@ -37,8 +37,8 @@
       for(const [view,label] of [['watch','watch party'],['tailgate','tailgate']]){
         button(actions,'Create a '+label,()=>{document.querySelector('nav [data-view="'+view+'"]').click();window.createLocalGathering();});
       }
-      button(actions,'Change city',chooseCity);button(actions,'Leave local network',()=>network('leave'));
-      button(actions,'Refresh',()=>network());
+      button(actions,'Change city',chooseCity,true);button(actions,'Leave local network',()=>network('leave'),true);
+      button(actions,'Refresh',()=>network(),true);
       const note=[state.interest?'Your interest: '+state.interest+'.':'',state.watch?state.watch+' fans would join a watch party.':'',state.tailgate?state.tailgate+' fans would join a tailgate.':''].filter(Boolean).join(' ');
       $('localNotice').textContent=note;
       if(page==='fans')loadIntros();
@@ -72,7 +72,7 @@
         button(area,'Open to introductions',()=>loadIntros('enable',{nickname:input.value.trim()}));return;
       }
       line(area,'p','Visible to nearby '+display+' fans as '+state.nickname+'.');
-      button(area,'Turn off introductions',()=>{if(confirm('Hide your fan card? Your pending requests and connections for this team will be removed. You can turn introductions back on later.'))loadIntros('pause');});
+      button(area,'Turn off introductions',()=>{if(confirm('Hide your fan card? Your pending requests and connections for this team will be removed. You can turn introductions back on later.'))loadIntros('pause');},true);
       const groups=[['received','Introduction requests'],['connected','Your connections'],['available','Open to meeting fans'],['sent','Sent requests']];
       for(const [status,heading] of groups){
         const rows=state.fans.filter(f=>f.state===status);if(!rows.length)continue;
@@ -81,10 +81,10 @@
           const card=document.createElement('article');card.className='venue-card';area.append(card);
           line(card,'strong',fan.name);if(fan.interest)line(card,'p','Interested in a '+fan.interest.toLowerCase());
           const controls=document.createElement('div');controls.className='actions';card.append(controls);
-          const act=(label,action)=>button(controls,label,()=>loadIntros(action,{peer:fan.id}));
-          if(status==='available'){act('Say hello','request');act('Hide','close');}
-          if(status==='received'){act('Accept introduction','accept');act('Decline','close');}
-          if(status==='sent')act('Cancel request','close');
+          const act=(label,action,quiet)=>button(controls,label,()=>loadIntros(action,{peer:fan.id}),quiet);
+          if(status==='available'){act('Say hello','request');act('Hide','close',true);}
+          if(status==='received'){act('Accept introduction','accept');act('Decline','close',true);}
+          if(status==='sent')act('Cancel request','close',true);
           if(status==='connected'){
             if(fan.invite){
               const a=document.createElement('a');a.href='/?team='+encodeURIComponent(key)+'&event='+encodeURIComponent(fan.invite);a.textContent='View invitation: '+fan.event_title;card.append(a);
@@ -102,7 +102,7 @@
                 button(controls,'Back',()=>loadIntros());
               }catch(e){if(valid()){line(controls,'p',e.message);button(controls,'Back',()=>loadIntros());}}
             });
-            act('Remove connection','close');
+            act('Remove connection','close',true);
           }
         }
       }

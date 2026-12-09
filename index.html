@@ -22,36 +22,45 @@
 <link rel="apple-touch-icon" href="/assets/brand/fan-map-pin-180.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/assets/vendor/leaflet.css?v=web1">
-<link rel="stylesheet" href="/assets/web-app.css?v=web2">
-<link rel="stylesheet" href="/assets/web-launch.css?v=web2">
+<link rel="preload" href="/assets/brand/type/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/brand/type/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/web-app.css?v=ui1">
 <meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="/assets/access.css?v=review1">
+<link rel="stylesheet" href="/assets/access.css?v=ui1">
 <script defer src="/assets/sponsors.js"></script>
 <script defer src="/assets/access-config.js?v=authfix2"></script>
-<script defer src="/assets/access.js?v=review1"></script>
+<script defer src="/assets/access.js?v=ui1"></script>
 <script defer src="/assets/nearby.js?v=watch-map-1"></script>
-<script defer src="/assets/schedule-data.js?v=championship1"></script>
-<script defer src="/assets/schedule-view.js?v=championship1"></script>
-<script defer src="/assets/local-network.js?v=intros2"></script>
+<script defer src="/assets/schedule-data.js?v=ui1"></script>
+<script defer src="/assets/schedule-view.js?v=ui1"></script>
+<script defer src="/assets/local-network.js?v=ui1"></script>
 <script defer src="/assets/arena-planner.js"></script>
-<script defer src="/assets/gatherings.js?v=arena1"></script>
+<script defer src="/assets/gatherings.js?v=ui1"></script>
 </head>
 <body>
 <a class="skip" href="#publicHome">Skip to content</a>
 <header class="topbar">
   <a class="brand" href="/" aria-label="Fan Map home"><img src="/assets/brand/fan-map-white-web.webp" width="720" height="315" alt="Fan Map — Find Your Fanhood"></a>
-  <div class="menu-wrap">
-    <button type="button" id="menuToggle" aria-expanded="false" aria-controls="memberMenu"><span aria-hidden="true" class="hamburger"></span>Menu</button>
-    <nav hidden id="memberMenu" class="modes" aria-label="Explore Fan Map">
-    <button data-view="home" class="active" aria-current="page">Home</button>
-    <button data-view="watch">Watch parties</button>
-    <button data-view="tailgate">Tailgates</button>
-    <button data-view="give">Give</button><button data-view="news">News</button><button data-view="shop">Shop</button>
-    <button data-view="fans">Fans near me</button><button data-view="schedule">Schedule</button><button data-view="saved">Saved</button>
-      <button class="menu-logout" data-sign-out>Sign out</button>
-    </nav>
-  </div>
-  <button id="teamButton" class="team-button" disabled><span id="teamBadge"></span><span id="teamLabel">Choose your team</span><span aria-hidden="true">⌄</span></button>
+  <nav class="modes" aria-label="Explore Fan Map">
+    <button data-view="home" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V20h-5.4v-5.2H9.4V20H4z"/></svg><span>Home</span></button>
+    <button data-view="watch"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="11.5" rx="2"/><path d="M8.5 20h7"/></svg><span>Watch<span class="long-label"> parties</span></span></button>
+    <button data-view="tailgate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c3.6-3.9 6-7.3 6-10.4A6 6 0 0 0 6 10.6C6 13.7 8.4 17.1 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></svg><span>Tailgates</span></button>
+    <button data-view="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 2.4 5 5.5.8-4 3.9.95 5.5L12 16.6 7.15 19.2l.95-5.5-4-3.9 5.5-.8z"/></svg><span>Saved</span></button>
+    <div class="menu-wrap">
+      <button type="button" id="menuToggle" aria-expanded="false" aria-controls="memberMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg><span>More</span></button>
+      <div hidden id="memberMenu"><div class="more-panel">
+        <button data-view="schedule">Schedule</button>
+        <button data-view="fans">Fans near me</button>
+        <button data-view="news">News</button>
+        <button data-view="shop">Shop</button>
+        <button data-view="give">Give</button>
+        <span class="menu-rule" role="separator"></span>
+        <button type="button" class="menu-utility" id="aboutButton">How Fan Map works</button>
+        <button type="button" class="menu-utility" data-sign-out>Sign out</button>
+      </div></div>
+    </div>
+  </nav>
+  <button id="teamButton" class="team-button" disabled><span id="teamBadge"></span><span id="teamLabel">Choose your team</span><span class="chevron" aria-hidden="true"></span></button>
   <div class="guest-actions"><button class="button secondary" data-auth-mode="signin">Sign in</button><button class="button" data-auth-mode="signup">Create account</button></div>
 </header>
 <section id="publicHome" class="guest-home" tabindex="-1" aria-labelledby="publicTitle">
@@ -99,62 +108,70 @@
 <div id="storageWarning" class="notice" role="status" hidden>Account sync is unavailable. Recent changes are only in this signed-in session.</div>
 <div id="bootStatus" class="loading" role="status">Loading your fanhood…</div>
 <main id="main" tabindex="-1" hidden>
-  <section class="intro">
-    <div><p class="eyebrow" id="teamContext">FIND YOUR FANHOOD</p><h1 id="pageTitle">Your team. Your people.</h1><p class="muted" id="pageSubtitle">Find a place to watch. Make a plan with your crew.</p></div>
-    <button class="button secondary" id="aboutButton">How Fan Map works</button>
-  </section>
+  <section class="intro"><p class="context" id="teamContext"></p><h1 id="pageTitle">Your team. Your people.</h1><p class="muted" id="pageSubtitle">Find a place to watch. Make a plan with your crew.</p></section>
   <section id="homeView" aria-label="Your game-day home">
     <div id="myTeams" class="my-teams" aria-label="Your saved teams"></div>
-    <section id="localNetwork" hidden aria-labelledby="localTitle" style="margin-block:1.5rem"><h2 id="localTitle">Fans near you</h2>
-    <p id="localSummary" aria-live="polite"></p><div id="fanIntroductions" aria-live="polite"></div><div id="localActions" class="actions"></div>
-    <form id="cityForm" hidden><label>Find your city<input id="cityName" type="search" maxlength="100" placeholder="Charlotte" autocomplete="off"></label><div class="actions"><button class="button secondary">Search cities</button><button type="button" class="button secondary" id="locateCity">Suggest a city using GPS</button></div><div class="actions" id="cityChoices"></div>
+    <div class="home-columns">
+      <div class="home-main">
+        <div id="homeScheduleSlot"><section id="scheduleSection" hidden><div class="section-heading"><h2>Schedule &amp; TV</h2></div>
+        <div id="fixtureControls" class="actions"><label>Sport<select id="gameSport"></select></label><label>Season<select id="gameSeason"><option value="">Current season</option></select></label><label>Games<select id="gamePeriod"><option value="next">Upcoming</option><option value="past">Past games</option></select></label><label id="sportVenueField" hidden>Home venue<select id="sportVenue"></select></label></div>
+        <div id="gameVenuePreview"></div><div id="fixtureList" class="fixtures"></div>
+        <div class="section-more"><button class="text-button home-only" data-view="schedule">Full schedule</button><button id="reloadFixtures" class="link-action">Refresh schedule</button><a id="fixtureSource" class="link-action" target="_blank" rel="noopener noreferrer">Find fixtures and broadcasts ↗</a></div>
+        <p id="fixtureStatus" class="quiet" role="status"></p></section></div>
+        <div id="homeEventSlot"><section id="gatherings" hidden><div class="section-heading"><h2 id="eventHeading">Upcoming events</h2><div class="actions"><button class="button small" id="hostGathering">Create an event</button><button class="link-action" id="refreshGatherings">Refresh events</button></div></div><p id="gameContext"></p><p id="gatheringStatus" class="muted" role="status"></p><div id="gatheringList" class="saved-grid"></div></section></div>
+        <section id="networkSection"><div class="section-heading"><h2>Your fan network</h2><div class="segmented"><button data-network="watch" aria-pressed="true">Watch parties</button><button data-network="tailgate" aria-pressed="false">Tailgates</button></div></div>
+        <div id="networkMap" role="region" aria-label="Navigable team network map" aria-describedby="networkCaption"></div>
+        <div class="map-views" data-map="networkMap" hidden><button type="button" class="text-button" data-extent="us">U.S. overview</button><button type="button" class="text-button" data-extent="places">Fit mapped places</button><span class="quiet" data-tile-notice role="status" hidden>Some street detail is unavailable.</span></div>
+        <p class="quiet map-caption" id="networkCaption"></p>
+        <aside id="pageSponsor" aria-label="Fan Map community partner" hidden></aside>
+        <div id="homePlaces" class="saved-grid"></div><div class="section-more"><button class="text-button" id="networkMore" data-view="watch">All watch-party places</button></div></section>
+      </div>
+      <div class="home-side">
+        <section id="localNetwork" hidden aria-labelledby="localTitle"><h2 id="localTitle">Fans near you</h2>
+        <p id="localSummary" aria-live="polite"></p><div id="fanIntroductions" aria-live="polite"></div><div id="localActions" class="actions"></div>
+        <form id="cityForm" hidden><label>Find your city<input id="cityName" type="search" maxlength="100" placeholder="Charlotte" autocomplete="off"></label><div class="actions"><button class="button secondary">Search cities</button><button type="button" class="button secondary" id="locateCity">Suggest a city using GPS</button></div><div class="actions" id="cityChoices"></div>
     <p class="quiet">Choose a city to be counted for this team. GPS is optional and rounded before lookup. Only your chosen city is saved. <a href="https://www.geonames.org/" target="_blank" rel="noopener">City data by GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p></form>
-    <p id="localNotice" role="status"></p><div id="localInvites"></div></section>
-    <section id="networkSection"><div class="section-heading"><h2>Your fan network</h2><div class="actions"><button class="button secondary" data-network="watch" aria-pressed="true">Watch parties</button><button class="button secondary" data-network="tailgate" aria-pressed="false">Tailgates</button></div></div>
-    <div id="networkMap" role="region" aria-label="Navigable team network map" aria-describedby="networkCaption"></div>
-    <div class="map-views" data-map="networkMap" hidden><button type="button" class="text-button" data-extent="us">U.S. overview</button><button type="button" class="text-button" data-extent="places">Fit mapped places</button><span class="quiet" data-tile-notice role="status" hidden>Some street detail is unavailable.</span></div>
-    <p class="quiet map-caption" id="networkCaption"></p>
-    <aside id="pageSponsor" aria-label="Fan Map community partner" hidden></aside>
-    <div id="homePlaces" class="saved-grid"></div><button class="text-button" id="networkMore" data-view="watch">All watch-party places →</button></section>
-    <div id="homeScheduleSlot"><section id="scheduleSection" hidden><div class="section-heading"><h2>Schedule &amp; TV</h2><button id="reloadFixtures" class="text-button">Refresh schedule</button></div>
-    <div id="fixtureControls" class="actions"><label>Sport<select id="gameSport"></select></label><label>Season<select id="gameSeason"><option value="">Current season</option></select></label><label>Games<select id="gamePeriod"><option value="next">Upcoming</option><option value="past">Past games</option></select></label><label id="sportVenueField" hidden>Home venue<select id="sportVenue"></select></label></div>
-    <p id="fixtureStatus" class="quiet" role="status"></p><div id="gameVenuePreview"></div><div id="fixtureList" class="fixtures"></div><a id="fixtureSource" target="_blank" rel="noopener noreferrer">Find fixtures and broadcasts ↗</a></section></div>
-    <section id="giveSection"><div class="section-heading"><h2>Give</h2></div><p class="muted">Back your team. Find your community.</p><div id="supportLinks" class="essentials-grid"></div></section>
-    <section id="teamNews" hidden aria-label="Team news"><div class="section-heading"><h2>News</h2><button class="text-button" data-action="refresh-news">Refresh</button></div><div id="newsArticles" aria-live="polite"></div></section>
-    <section id="shopSection"><div class="section-heading"><h2>Shop</h2></div><div id="homeEssentials" class="essentials-grid"></div></section>
-    <div id="homeEventSlot"><section id="gatherings" hidden><div class="section-heading"><h2 id="eventHeading">Upcoming events</h2><div class="actions"><button class="button" id="hostGathering">Create an event</button><button class="text-button" id="refreshGatherings">Refresh events</button></div></div><p id="gameContext"></p><p id="gatheringStatus" role="status"></p><div id="gatheringList" class="saved-grid"></div></section></div>
+        <p id="localNotice" class="muted" role="status"></p><div id="localInvites"></div></section>
+        <section id="teamNews" hidden aria-label="Team news"><div class="section-heading"><h2>News</h2></div><div id="newsArticles" aria-live="polite"></div><div class="section-more"><button class="text-button home-only" data-view="news">All news</button><button class="link-action" data-action="refresh-news">Refresh news</button></div></section>
+        <section id="shopSection"><div class="section-heading"><h2>Shop</h2></div><div id="homeEssentials" class="essentials-grid"></div></section>
+        <section id="giveSection"><div class="section-heading"><h2>Give</h2></div><p class="muted">Back your team. Find your community.</p><div id="supportLinks" class="essentials-grid"></div></section>
+      </div>
+    </div>
   </section>
   <section id="watchView" aria-label="Watch-party discovery" hidden>
-    <div id="watchEventSlot"></div><div class="searchbar">
-      <label class="search-field"><span>City, venue, or fan club</span><input id="venueSearch" type="search" placeholder="Where are you watching?" autocomplete="off" maxlength="160"></label>
-      <label><span>Show</span><select id="venueFilter"><option value="all">All directory listings</option><option value="named">Named venues</option><option value="checked">Source-checked venues</option><option value="saved">Saved venues</option></select></label>
-      <button id="clearSearch" class="button secondary">Clear</button>
+    <div class="finder-bar">
+      <label class="search-field"><span class="sr-only">City, venue, or fan club</span><input id="venueSearch" type="search" placeholder="Search a city, venue or fan club" autocomplete="off" maxlength="160"></label>
+      <label class="filter-field"><span class="sr-only">Show</span><select id="venueFilter"><option value="all">All listings</option><option value="named">Named venues</option><option value="checked">Source-checked</option><option value="saved">Saved places</option></select></label>
+      <button type="button" class="button secondary" id="nearbyToggle">Use my location</button>
+      <label id="nearbyRange" hidden><span class="sr-only">Search radius</span><select id="nearbyRadius"><option value="5">5 miles</option><option value="10">10 miles</option><option value="25" selected>25 miles</option><option value="50">50 miles</option></select></label>
+      <button type="button" id="clearSearch" class="text-button">Clear</button>
     </div>
-    <div class="actions"><button type="button" class="button secondary" id="nearbyToggle">Use my location</button><label id="nearbyRange" hidden>Search radius <select id="nearbyRadius"><option value="5">5 miles</option><option value="10">10 miles</option><option value="25" selected>25 miles</option><option value="50">50 miles</option></select></label></div>
     <p class="quiet" id="nearbyStatus" role="status"></p>
-    <div id="watchNetworkMap" role="region" aria-label="Watch-party locations map" aria-describedby="watchNetworkCaption"></div>
-    <div class="map-views" data-map="watchNetworkMap" hidden><button type="button" class="text-button" data-extent="us">U.S. overview</button><button type="button" class="text-button" data-extent="places">Fit mapped places</button><span class="quiet" data-tile-notice role="status" hidden>Some street detail is unavailable.</span></div>
-    <p class="quiet map-caption" id="watchNetworkCaption"></p>
-    <div class="workspace">
-      <div class="results-panel"><div class="results-heading"><h2 id="resultCount">Watch-party venues</h2><span class="quiet">Confirm plans with the host</span></div><div id="venueList"></div><button id="showMore" class="button secondary wide" hidden>Show more locations</button></div>
-      <aside class="map-panel" id="watchDetail" aria-label="Selected watch-party location">
-        <div class="map-placeholder"><span class="big-pin" aria-hidden="true">⌖</span><h2>Select a place to watch</h2><p>Explore an address, get directions, and send the plan to your crew.</p></div>
-      </aside>
+    <div class="finder">
+      <div class="finder-map">
+        <div id="watchNetworkMap" role="region" aria-label="Watch-party locations map" aria-describedby="watchNetworkCaption"></div>
+        <div class="map-views" data-map="watchNetworkMap" hidden><button type="button" class="text-button" data-extent="us">U.S. overview</button><button type="button" class="text-button" data-extent="places">Fit mapped places</button><span class="quiet" data-tile-notice role="status" hidden>Some street detail is unavailable.</span></div>
+        <p class="quiet map-caption" id="watchNetworkCaption"></p>
+        <aside class="map-panel" id="watchDetail" aria-label="Selected watch-party location"></aside>
+      </div>
+      <div class="results-panel"><div id="watchEventSlot"></div><div class="results-heading"><h2 id="resultCount">Watch-party venues</h2><span class="quiet">Confirm plans with the host</span></div><div id="venueList"></div><button id="showMore" class="button secondary wide" hidden>Show more locations</button></div>
     </div>
   </section>
   <section id="tailgateView" aria-label="Stadium-area tailgating" hidden>
-    <div id="tailgateEventSlot"></div><section id="gamePinArea" hidden><h2 id="gamePinHeading">Game venue</h2><div id="gamePinPlanner"></div><button id="createAtPin" class="button" disabled>Create a tailgate at this pin</button></section><div id="tailgateScheduleSlot"></div>
-    <div id="homePinWorkspace"><div class="tailgate-toolbar"><div><h2 id="stadiumName">Your home stadium</h2><p class="muted" id="stadiumNote"></p></div><div class="actions"><button id="recenter" class="button secondary">Back to stadium</button><button id="useLocation" class="button secondary">Use my location</button><button id="newPin" class="button">Drop a pin</button></div></div>
-    <div class="tailgate-layout"><div><div id="tailgateMap" role="region" aria-label="Interactive stadium-area satellite map" tabindex="0"></div><p class="quiet map-help" id="mapHelp">Tap the map to place a meeting point, or use “Drop a pin” at the center of the map. This does not reserve a space or establish permission to tailgate.</p></div><aside><div class="section-heading"><h2>Your meeting points</h2><span class="quiet">Saved to your account</span></div><div id="pinList"></div></aside></div></div>
+    <div id="homePinWorkspace"><div class="tailgate-toolbar"><h2 id="stadiumName">Your home stadium</h2><div class="actions"><button id="newPin" class="button">Drop a pin</button><button id="useLocation" class="button secondary">Use my location</button></div></div>
+    <div class="tailgate-layout"><div><div id="tailgateMap" role="region" aria-label="Interactive stadium-area satellite map" tabindex="0"></div><button id="recenter" class="text-button">Back to stadium</button><p class="quiet map-help" id="mapHelp">Tap the map to place a meeting point, or use “Drop a pin” at the center of the map. This does not reserve a space or establish permission to tailgate.</p><p class="quiet" id="stadiumNote"></p></div><aside><div class="section-heading"><h2>Your meeting points</h2><span class="quiet">Saved to your account</span></div><div id="pinList"></div></aside></div></div>
+    <div id="tailgateEventSlot"></div>
+    <section id="gamePinArea" hidden><h2 id="gamePinHeading">Game venue</h2><div id="gamePinPlanner"></div><button id="createAtPin" class="button" disabled>Create a tailgate at this pin</button></section>
+    <div id="tailgateScheduleSlot"></div>
   </section>
-  <section id="savedView" aria-label="Saved locations" hidden><p class="muted saved-intro">Your saved places and meeting points belong to your account. Sign in to access them.</p><button class="button secondary" id="importDevice" data-action="import-device" hidden>Import places and pins from this device</button><button class="button secondary" id="downloadGuide" data-action="download-guide" disabled>Download offline guide (.txt)</button><h2>Watch-party places</h2><div id="savedVenues" class="saved-grid"></div><h2 class="saved-heading">Tailgate meeting points</h2><div id="savedPins" class="saved-grid"></div></section>
+  <section id="savedView" aria-label="Saved locations" hidden><button class="button secondary" id="importDevice" data-action="import-device" hidden>Import places and pins from this device</button><button class="button secondary" id="downloadGuide" data-action="download-guide" disabled>Download offline guide (.txt)</button><h2>Watch-party places</h2><div id="savedVenues" class="saved-grid"></div><h2>Tailgate meeting points</h2><div id="savedPins" class="saved-grid"></div></section>
   <footer><span>Fan Map is independent and is not affiliated with the teams or venues listed.</span><span class="footer-links"><button id="privacyButton">Privacy &amp; storage</button><a href="/privacy/" target="_blank" rel="noopener">Privacy policy</a><a href="/terms/" target="_blank" rel="noopener">Terms</a></span></footer>
 </main>
 <dialog id="gatheringDialog" aria-labelledby="gatheringTitle"><div class="dialog-heading"><h2 id="gatheringTitle">Create an event</h2><button class="close" id="closeGathering" aria-label="Close">×</button></div>
 <form id="gatheringForm"><p>Invite fans with your event link. Your event appears in team and local listings once three verified members RSVP Going.</p><label>Event title<input name="title" required minlength="2" maxlength="100"></label><label>Type<select name="kind"><option>Watch party</option><option>Tailgate</option><option>Alumni gathering</option></select></label>
 <label>Start time in your time zone<input type="datetime-local" name="starts_at" required></label><label>Public meeting place<input name="place" required minlength="2" maxlength="150"></label><div id="eventPinPlanner" hidden></div><label id="eventStreetField">Street address and city<input name="address" required minlength="3" maxlength="240"></label><label>Game-day details<textarea name="details" maxlength="1000"></textarea></label><p id="gatheringError" role="status"></p><button class="button" type="submit">Save event</button></form></dialog>
 <dialog id="teamDialog" aria-labelledby="teamDialogTitle">
-  <div class="dialog-heading"><div><p class="eyebrow">FIND YOUR FANHOOD</p><h2 id="teamDialogTitle">Browse teams</h2></div><button class="close" data-close="teamDialog" aria-label="Close team selection">×</button></div>
+  <div class="dialog-heading"><h2 id="teamDialogTitle">Browse teams</h2><button class="close" data-close="teamDialog" aria-label="Close team selection">×</button></div>
   <p class="muted">Open any team to explore. Use My teams on its home page to follow, replace, or remove a team.</p>
   <label class="dialog-search"><span>Search teams</span><input id="teamSearch" type="search" placeholder="Team name, sport, or league" autocomplete="off" maxlength="100"></label>
   <label><span>Sport or category</span><select id="categoryFilter"><option value="">All sports &amp; categories</option></select></label>

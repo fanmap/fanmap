@@ -118,6 +118,13 @@ def member(browser,name,denied=False):
         page.wait_for_selector('#main:not([hidden])')
         page.locator('[data-action="follow-team"]').click()
         page.locator('[data-action="unfollow-team"]').wait_for()
+        # Phones get the four main places in a bar on the bottom edge. Everything else is under More.
+        bar=page.locator('nav.modes');box=bar.bounding_box()
+        assert page.evaluate("document.querySelector('.modes').parentElement===document.body")
+        assert box['width']==390 and abs(box['y']+box['height']-844)<1
+        for label in ['Home','Watch','Tailgates','Saved','More']:assert bar.get_by_role('button',name=label,exact=True).is_visible()
+        assert page.locator('#pageTitle').text_content()=='Arkansas. Your game day.' and page.locator('#myTeams .my-team.selected').inner_text()=='Arkansas'
+        assert page.evaluate("parseFloat(getComputedStyle(document.body).paddingBottom)")>=box['height']
         def browse(key,label):
             page.locator('#teamButton').click()
             page.locator('#teamSearch').fill(label)
@@ -149,9 +156,13 @@ def member(browser,name,denied=False):
         assert state['myTeams']=={'NFL':'nfl-nfl-dallas-cowboys'}
         oregon=payload['teams']['college-big-ten-oregon']['chapters']
         assert oregon and all(v.get('lat') is not None and v.get('lng') is not None for v in oregon)
-        def open_watch():
-            page.locator('#menuToggle').click()
-            page.locator('nav [data-view="watch"]').click()
+        def go(view):
+            target=page.locator('nav [data-view="'+view+'"]')
+            if not target.is_visible():page.locator('#menuToggle').click()
+            target.click()
+            assert page.evaluate('document.documentElement.dataset.view')==view and page.locator('#memberMenu').is_hidden()
+            assert target.get_attribute('aria-current')=='page'
+        def open_watch():go('watch')
         expected=f'{len(oregon)} of {len(oregon)} listings on the map.'
         assert expected in page.locator('#networkCaption').inner_text()
         open_watch()
@@ -187,18 +198,19 @@ def member(browser,name,denied=False):
             'broadcasts':[{'media':{'shortName':'ESPN'}}], 'status':{'type':{'state':'pre'}}}]}
         page.route('https://photon.komoot.io/api/**',lambda r:r.fulfill(json={'features':[{'properties':{'name':'Rupp Arena','city':'Lexington','state':'KY','country':'United States'},'geometry':{'coordinates':[-84.502,38.049]}}]}))
         page.route('**/mens-college-basketball/teams/8/schedule*',lambda r:r.fulfill(json={'team':{'id':'8'},'events':[fixture,dict(fixture,id='test-game-2',name='Second game')]}))
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="schedule"]').click()
+        go('schedule')
         page.locator('#gameSport').select_option('mbb')
         page.locator('#fixtureList').get_by_text('Arkansas at Kentucky').wait_for()
         assert 'Away' in page.locator('#fixtureList').inner_text() and 'ESPN' in page.locator('#fixtureList').inner_text()
         for width in [320,390,768,932]:
             page.set_viewport_size({'width':width,'height':844})
             assert page.locator('#fixtureList').evaluate('list => { const [a,b] = Array.from(list.children, c=>c.getBoundingClientRect()); return a.bottom <= b.top && a.left === b.left && list.scrollWidth <= list.clientWidth+1; }')
+            page.wait_for_function("!!document.querySelector('.modes').closest('header')===(innerWidth>=900)")
             for view in ['home','news','shop','give','saved','tailgate','watch','schedule']:
-                page.locator('#menuToggle').click()
-                page.locator('nav [data-view="'+view+'"]').click()
+                go(view)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(width,view)
+                title=page.locator('#pageTitle').text_content()
+                assert title==('Arkansas. Your game day.' if view=='home' else {'news':'News','shop':'Shop','give':'Give','saved':'Saved','tailgate':'Tailgates','watch':'Watch parties','schedule':'Schedule'}[view]),(view,title)
                 if view=='news':
                     assert page.locator('#newsArticles').evaluate("n=>getComputedStyle(n).gridAutoFlow==='row' && n.scrollWidth<=n.clientWidth+1")
         page.set_viewport_size({'width':390,'height':844})
@@ -235,12 +247,13 @@ def member(browser,name,denied=False):
             assert events[-1]['kind']==kind
             if view=='tailgate':
                 assert events[-1]['address']=='38.050000,-84.510000'
+                listed=page.locator('#gatheringList').inner_text()
+                assert 'Meet at the map pin' in listed and '38.05' not in listed
                 assert 'walking' in page.locator('#gatheringList').get_by_role('link',name='Directions',exact=True).get_attribute('href')
                 assert '38.050000%2C-84.510000' in page.locator('#gatheringList').get_by_role('link',name='Directions',exact=True).get_attribute('href')
             page.go_back()
         events.clear()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="home"]').click()
+        go('home')
         local=page.locator('#localNetwork')
         assert '0 fans' not in local.inner_text()
         local.get_by_role('button',name='Choose my city').click()
@@ -248,8 +261,7 @@ def member(browser,name,denied=False):
         local.get_by_role('button',name='Search cities').click()
         local.get_by_role('button',name='Charlotte, NC, US').click()
         page.wait_for_function("document.querySelector('#localSummary').textContent.includes('15 Arkansas fans')")
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="fans"]').click()
+        go('fans')
         local.get_by_placeholder('Nickname').fill('Rodeo')
         local.get_by_role('button',name='Open to introductions').click()
         local.get_by_role('button',name='Say hello').click()
@@ -258,13 +270,16 @@ def member(browser,name,denied=False):
         assert page.locator('#gatheringDialog').is_visible()
         assert 'local fan network' in page.locator('#gatheringError').inner_text()
         page.locator('#closeGathering').click()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="home"]').click()
+        go('home')
         local.get_by_role('button',name='Leave local network').click()
         local.get_by_role('button',name='Choose my city').wait_for()
         assert page.locator('#memberMenu').is_hidden()
         page.locator('#menuToggle').click();page.keyboard.press('Escape')
         assert page.locator('#menuToggle').get_attribute('aria-expanded')=='false'
+        page.locator('#menuToggle').click()
+        assert page.locator('#memberMenu').get_by_role('button',name='How Fan Map works').is_visible()
+        page.mouse.click(195,120)
+        assert page.locator('#memberMenu').is_hidden() and page.evaluate('document.documentElement.dataset.view')=='home'
         page.wait_for_selector('#networkMap.leaflet-container')
         assert 'Farrell' in page.locator('#pageSponsor').inner_text()
         page.locator('[data-network="tailgate"]').click()
@@ -273,12 +288,10 @@ def member(browser,name,denied=False):
         page.wait_for_function("document.querySelector('#pageSponsor img')?.naturalWidth > 0")
         page.locator('[data-network="watch"]').click()
         page.evaluate("window.FANMAP_SPONSORS=[{kind:'complimentary',team:'arkansas',pages:['watch'],city:'Dallas',name:'Test venue',url:'https://example.com/'}]")
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="watch"]').click()
+        go('watch')
         partner=page.locator('#pageSponsor a')
         assert partner.is_visible() and partner.get_attribute('target')=='_blank' and 'complimentary' not in partner.inner_text().lower()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="home"]').click()
+        go('home')
         assert not page.locator('#pageSponsor').is_visible()
         tile=page.locator('#networkMap img.leaflet-tile').first
         assert tile.get_attribute('referrerpolicy')=='strict-origin'
@@ -286,13 +299,11 @@ def member(browser,name,denied=False):
         assert page.locator('#networkMap path').count()>0
         page.locator('[data-network="tailgate"]').click()
         assert 'saved tailgate pins' in page.locator('#networkCaption').inner_text()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="give"]').click()
-        assert 'ALUMNI NETWORK' in page.locator('#supportLinks').inner_text()
+        go('give')
+        assert 'Alumni network' in page.locator('#supportLinks').inner_text()
         assert page.locator('#supportLinks a img').count()==3
         assert 'arkansasrazorbacks.com/wp-content' not in page.locator('#publicHome').inner_html()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="shop"]').click()
+        go('shop')
         assert page.locator('#homeEssentials a img').count()==2
         assert 'fanatics.frgimages.com' in page.locator('#homeEssentials img').first.get_attribute('src')
         assert 'stubhub.com' in page.locator('#homeEssentials img').last.get_attribute('src')
@@ -302,13 +313,14 @@ def member(browser,name,denied=False):
         page.get_by_role('navigation',name='Explore Fan Map').get_by_role('button',name='News',exact=True).click()
         assert page.locator('#newsArticles img').count()==0
         assert page.locator('#newsArticles').get_by_role('link',name='ESPN',exact=False).is_visible()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="home"]').click()
+        go('home')
         page.locator('#hostGathering').click();form=page.locator('#gatheringForm')
         for field,value in {'title':'Arkansas game night','place':'Alumni hall','address':'100 Main St, Fayetteville','starts_at':'2035-11-20T18:00'}.items():form.locator('[name="'+field+'"]').fill(value)
         form.locator('button[type=submit]').click()
         page.get_by_role('button',name='Going',exact=True).click()
         page.wait_for_selector('#gatheringList [aria-pressed=true]')
+        assert page.locator('#gatheringList .stub strong').inner_text()=='20'
+        assert page.locator('#gatheringList [role=group][aria-label="Your RSVP"] button').count()==3
         page.get_by_role('button',name='Share watch party').click()
         from urllib.parse import urlsplit,parse_qs
         target=page.locator('#shareURL').input_value()
@@ -318,8 +330,7 @@ def member(browser,name,denied=False):
         assert page.get_by_role('button',name='Copy for Instagram').is_visible()
         page.locator('[data-close="shareDialog"]').click()
         assert '1 going' in page.locator('#gatheringList').inner_text()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="watch"]').click()
+        go('watch')
         ctx.grant_permissions(['geolocation']);ctx.set_geolocation({'latitude':32.82,'longitude':-96.77})
         page.locator('#nearbyToggle').click();page.wait_for_selector('#nearbyRange:visible')
         page.locator('#nearbyRadius').select_option('5')
@@ -327,10 +338,24 @@ def member(browser,name,denied=False):
         page.locator('#nearbyToggle').click()
         page.locator('#venueSearch').fill('Barcadia')
         page.locator('#venueList [data-action="venue"]').first.click();assert 'Barcadia' in page.locator('#watchDetail').inner_text()
-        page.locator('#menuToggle').click()
-        page.locator('nav [data-view="tailgate"]').click();page.wait_for_selector('#tailgateMap.leaflet-container')
+        sheet=page.locator('#watchDetail').bounding_box();top=page.locator('header.topbar').bounding_box();tabs=page.locator('nav.modes').bounding_box()
+        assert sheet['width']==390 and abs(sheet['y']-top['y']-top['height'])<1 and abs(sheet['y']+sheet['height']-tabs['y'])<1
+        assert page.evaluate('document.activeElement.textContent')=='Close place details' and 'venue=' in page.url
+        page.keyboard.press('Escape')
+        assert page.locator('#watchDetail').is_hidden() and 'venue=' not in page.url
+        assert page.evaluate("document.activeElement.classList.contains('venue-title')")
+        page.locator('#venueList [data-action="venue"]').first.click()
+        page.locator('#watchDetail [data-action="save"]').click()
+        page.wait_for_selector('#watchDetail [data-action="save"][aria-pressed=true]')
+        page.locator('#watchDetail [data-action="close-detail"]').click()
+        go('saved')
+        assert 'Barcadia' in page.locator('#savedVenues').inner_text() and page.locator('#savedVenues .card-team').inner_text()=='Arkansas'
+        assert page.locator('#savedVenues .venue-card.selected').count()==0
+        go('tailgate');page.wait_for_selector('#tailgateMap.leaflet-container')
         page.locator('#newPin').click();page.locator('#pinName').fill('Test crew');page.locator('#pinNote').fill('Gate instructions');page.locator('#pinForm button[type="submit"]').click()
         page.wait_for_selector('#pinList .pin-card')
+        import re
+        assert 'Test crew' in page.locator('#pinList').inner_text() and not re.search(r'\d\.\d{4}',page.locator('#pinList').inner_text())
         import base64
         tile=page.evaluate("() => {const c=document.createElement('canvas');const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,150,150);g.fillStyle='black';g.fillRect(150,0,150,150);return c.toDataURL().split(',')[1]}")
         page.route('**/USGSImageryOnly/MapServer/export?*',lambda r:r.fulfill(content_type='image/png',body=base64.b64decode(tile)))

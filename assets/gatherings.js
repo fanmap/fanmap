@@ -41,8 +41,8 @@
   function node(tag,text) {
     const el=document.createElement(tag);el.textContent=text;return el;
   }
-  function button(title,action) {
-    const el=node('button',title);el.type='button';el.className='button secondary small';el.onclick=action;return el;
+  function button(title,action,style='button secondary small') {
+    const el=node('button',title);el.type='button';el.className=style;el.onclick=action;return el;
   }
   async function change(control,action,fields) {
     control.disabled=true;
@@ -72,38 +72,46 @@
     $('gatheringError').textContent='';$('gatheringDialog').showModal();setupFormPlanner();
   }
   function card(e) {
-    const el=node('article','');el.className='venue-card';el.id='gathering-'+e.id;
-    el.append(node('p',e.kind),node('h3',e.title),node('p',new Date(e.starts_at).toLocaleString(undefined,{dateStyle:'full',timeStyle:'short'})),
-      node('strong',e.place),node('p',e.address));
-    if(e.details)el.append(node('p',e.details));
-    if(e.cancelled){el.append(node('strong','Cancelled by host'));return el;}
-    el.append(node('p',e.going+' going'));
-    if(e.listed===false)el.append(node('p','Invite-only · '+Math.max(0,3-e.going)+' more Going to list this event. Share the invitation to gather RSVPs.'));
-    const actions=node('div','');actions.className='actions';
+    const el=node('article','');el.className='venue-card event-card';el.id='gathering-'+e.id;
+    const start=new Date(e.starts_at),walk=e.kind==='Tailgate',pin=walk && storedPoint(e.address);
+    const head=node('div',''),body=node('div','');head.className='event-head';
+    const time=start.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+(start.getFullYear()===new Date().getFullYear()?'':' · '+start.getFullYear());
+    const kindLine=node('p',e.kind),placeLine=node('p','');kindLine.className='card-kicker';
+    placeLine.append(node('strong',e.place),document.createElement('br'),pin?'Meet at the map pin':e.address);
+    body.append(kindLine,node('h3',e.title),node('p',time),placeLine);
+    if(e.details)body.append(node('p',e.details));
+    head.append(window.FanSchedules.dateStub(start),body);el.append(head);
+    if(e.cancelled){const gone=node('p','Cancelled by host');gone.className='event-count';el.append(gone);return el;}
+    const count=node('p',e.going+' going');count.className='event-count';el.append(count);
+    if(e.listed===false){const note=node('p','Invite-only · '+Math.max(0,3-e.going)+' more Going to list this event. Share the invitation to gather RSVPs.');note.className='quiet';el.append(note);}
+    const rsvp=node('div','');rsvp.className='segmented';rsvp.setAttribute('role','group');rsvp.setAttribute('aria-label','Your RSVP');
     for(const choice of ['Going','Interested','Not going']){
-      const b=button(choice,()=>change(b,'rsvp',{id:e.id,choice}));b.setAttribute('aria-pressed',String(e.response===choice));
+      const b=button(choice,()=>change(b,'rsvp',{id:e.id,choice}),'');b.setAttribute('aria-pressed',String(e.response===choice));
       if(e.response===choice)b.textContent='✓ '+choice;
-      actions.append(b);
+      rsvp.append(b);
     }
+    el.append(rsvp);
+    const actions=node('div','');actions.className='actions';
     const invite=new URL('/',location.origin);invite.searchParams.set('team',selected);invite.searchParams.set('event',e.id);
     const sms=node('a','Text invitation');sms.className='button secondary small';
-    const walk=e.kind==='Tailgate';
     const route='https://www.google.com/maps/dir/?api=1&travelmode='+(walk?'walking':'driving')+'&destination='+encodeURIComponent(e.address);
-    sms.href='sms:'+(/iPad|iPhone|iPod/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(e.title+' · '+e.place+' · '+new Date(e.starts_at).toLocaleString()+'\n'+(walk?'Walking':'Driving')+' directions: '+route+'\n'+invite.href);actions.append(sms);
+    sms.href='sms:'+(/iPad|iPhone|iPod/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(e.title+' · '+e.place+' · '+start.toLocaleString()+'\n'+(walk?'Walking':'Driving')+' directions: '+route+'\n'+invite.href);actions.append(sms);
     const directions=node('a','Directions');directions.className=sms.className;directions.target='_blank';directions.rel='noopener noreferrer';directions.href=route;actions.append(directions);
-    const pin=walk && storedPoint(e.address);
-    if(pin){const save=button('Save offline pin map',()=>window.downloadEventPin({name:e.title,note:e.place,lat:pin[0],lng:pin[1]},save));actions.append(save);}
     actions.append(button('Share '+e.kind.toLowerCase(),()=>window.showFanShare(e.title,invite.href,'Join us at '+e.place+' for '+e.title+'.',(walk?'Walking':'Driving')+' directions: '+route)));
+    el.append(actions);
+    const more=node('div','');more.className='card-actions';
+    if(pin){const save=button('Save offline pin map',()=>window.downloadEventPin({name:e.title,note:e.place,lat:pin[0],lng:pin[1]},save),'link-action');more.append(save);}
     if(e.hosting){
-      actions.append(button('Share with local fans',async()=>{
+      more.append(button('Share with local fans',async()=>{
         try{await window.FANMAP_ACCESS.networkRpc('fanmap_local_invitations',{team_key:selected,share_event:e.id});
           $('gatheringStatus').textContent='Local sharing enabled. The invitation appears there once three verified members RSVP Going.';window.refreshLocalNetwork?.();}
         catch(error){$('gatheringStatus').textContent=error.message;}
-      }));
-      actions.append(button('Edit',()=>openForm(e)));
-      const cancel=button('Cancel event',()=>{if(confirm('Cancel '+e.title+' for all attendees?'))change(cancel,'cancel-gathering',{id:e.id});});actions.append(cancel);
+      },'link-action'));
+      more.append(button('Edit',()=>openForm(e),'link-action'));
+      const cancel=button('Cancel event',()=>{if(confirm('Cancel '+e.title+' for all attendees?'))change(cancel,'cancel-gathering',{id:e.id});},'link-action');more.append(cancel);
     }
-    el.append(actions);return el;
+    if(more.childElementCount)el.append(more);
+    return el;
   }
   async function refresh(){
     if(!selected)return;
