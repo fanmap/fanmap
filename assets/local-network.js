@@ -127,7 +127,7 @@
     if(network?.joined){load('join',{city_id:item.id});return;}
     chosen=item;cityForm.hidden=true;joinForm.hidden=false;actions.hidden=true;
     $('joinCity').textContent=item.label;
-    $('joinPromise').textContent='Other '+display+' fans see this name and your city, nearest fans first. Nothing else is shown, and you choose who to connect with.';
+    $('joinPromise').textContent='Other '+display+' fans see this name and your city. If you say you’d join a watch party or tailgate, they see that too. Nothing else is shown, and you choose who to connect with.';
     if(!$('joinName').value)$('joinName').value=firstName();
     $('localNotice').textContent='';$('joinName').focus();
   }
@@ -193,7 +193,7 @@
     if(!state.enabled){
       const card=add(area,'div',null,'intro-invite');
       add(card,'h3','Introduce yourself');
-      add(card,'p','Add a first name so other '+display+' fans can say hello. They see your name and your city, nearest fans first. Nothing else is shown, and you choose who to connect with.');
+      add(card,'p','Add a first name so other '+display+' fans can say hello. They see your name and your city. If you say you’d join a watch party or tailgate, they see that too. Nothing else is shown, and you choose who to connect with.');
       const label=add(card,'label','First name or nickname'),input=add(label,'input');
       input.id='introName';input.maxLength=30;input.placeholder='Nickname';input.autocomplete='given-name';input.value=firstName();
       button(card,'Introduce me',()=>loadIntros('enable',{nickname:input.value.trim()}),MAIN);
