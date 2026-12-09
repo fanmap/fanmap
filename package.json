@@ -7,7 +7,8 @@
     "pretest": "npm run build",
     "test": "node --test \"tests/*.mjs\" \"tests/*.cjs\"",
     "test:browser": "python tests/account-browser.py",
-    "directory:fingerprint": "node scripts/directory-fingerprint.cjs"
+    "directory:fingerprint": "node scripts/directory-fingerprint.cjs",
+    "directory:import": "node scripts/import-member-data.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
