@@ -138,7 +138,7 @@
       if ($('authDialog').open) $('authDialog').close();
       await script('/assets/vendor/leaflet.js?v=accounts1');
       if (!active || mine !== generation) return;
-      await script('/assets/member-app.js?v=ui1');
+      await script('/assets/member-app.js?v=net1');
     } catch (error) {
       closeMembers(); openAuth('signin'); status(error.message || 'Sign-in is unavailable. Please try again.');
     } finally { opening=false; }
@@ -146,6 +146,8 @@
   window.FANMAP_ACCESS=Object.freeze({
     request,
     isAllowed:() => active,
+    // First word of the name given at sign-up, offered as a starting point when a member introduces themselves to local fans.
+    firstName:() => { const meta=user?.user_metadata||{}; return String(meta.display_name||meta.full_name||meta.name||'').trim().split(/\s+/)[0].slice(0,30); },
     initialState:() => structuredClone(initialState),
     async networkRpc(name,args) {
       await writeQueue.catch(()=>{});

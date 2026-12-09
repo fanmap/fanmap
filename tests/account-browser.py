@@ -8,7 +8,56 @@ ROOT=Path(__file__).resolve().parents[1]
 BASE=os.environ.get('FANMAP_TEST_URL','http://127.0.0.1:8765')
 OUT=ROOT/'test-results';OUT.mkdir(exist_ok=True)
 BLOCKED=['assets/data/team-base.js','assets/data/team-catalog.js','assets/data/team-stadiums.js','assets/data/verified-locations.js','research/legacy-app.source.txt','research/venue-research.json','research/team-stadiums.json','supabase/migrations/20260909030000_member_access.sql']
-SDK="""window.supabase={createClient(){let signed=localStorage.getItem('test.signed')==='yes';const user={id:'member-a',email:'member@example.com',email_confirmed_at:'2026-09-09',is_anonymous:false};return {async rpc(name,args){if(name==='fanmap_intros'){if(args.action==='enable')sessionStorage.setItem('introNick',args.nickname);if(args.action==='request')sessionStorage.setItem('introSent','yes');return {data:{enabled:!!sessionStorage.introNick,nickname:sessionStorage.introNick,fans:[{id:'peer',name:'Gold Fan',interest:'Watch party',state:sessionStorage.introSent?'sent':'available'}]}}}if(name==='fanmap_city_search')return {data:[{id:4460243,label:'Charlotte, NC, US'}]};if(name==='fanmap_local_invitations')return {data:[]};const key='test.local.'+args.team_key;if(args.operation==='join')sessionStorage.setItem(key,'yes');if(args.operation==='leave')sessionStorage.removeItem(key);return {data:sessionStorage.getItem(key)?{joined:true,city:'Charlotte, NC, US',members:15}:{joined:false}}},auth:{async getUser(){const fail=sessionStorage.getItem('test.authFailure');if(fail==='network')return {data:{user:null},error:{name:'AuthRetryableFetchError',message:'Failed to fetch'}};if(fail==='throw')throw new TypeError('Failed to fetch');if(fail==='revoked')return {data:{user:null},error:{name:'AuthApiError',status:403,message:'User not found'}};return {data:{user:signed?user:null}}},async getSession(){return {data:{session:signed?{access_token:'verified-test-token'}:null}}},async signInWithOAuth(args){window.testOAuth=args;return {}},async signUp(){return {data:{session:null}}},async signInWithPassword(){signed=true;localStorage.setItem('test.signed','yes');return {}},async signOut(){signed=false;localStorage.removeItem('test.signed');return {}},onAuthStateChange(){return {}},async resetPasswordForEmail(){return {}},async updateUser(){return {}}}}}};"""
+SDK="""window.supabase={createClient(){
+  let signed=localStorage.getItem('test.signed')==='yes';
+  const user={id:'member-a',email:'member@example.com',email_confirmed_at:'2026-09-09',is_anonymous:false,user_metadata:{display_name:'Rodeo Tester'}};
+  // A small local network: the member, one fan who already said hello and two more within reach.
+  const fresh={joined:{},nick:{},interest:null,messages:[],reports:[],fans:{
+    keen:{id:'keen',name:'Tusk',interest:'Tailgate',state:'received',city:'Dallas, TX',band:0,miles:0},
+    peer:{id:'peer',name:'Gold Fan',interest:'Watch party',state:'available',city:'Plano, TX',band:0,miles:20},
+    far:{id:'far',name:'Road Hog',interest:null,state:'available',city:'Waco, TX',band:1,miles:90}}};
+  const load=()=>JSON.parse(sessionStorage.getItem('test.network')||'null')||structuredClone(fresh);
+  const waitingFor=db=>({hello:Object.values(db.fans).filter(f=>f.state==='received').length,unread:db.messages.filter(m=>!m.mine&&!m.seen).length});
+  return {async rpc(name,args){
+    const db=load();let data;
+    if(name==='fanmap_city_search')data=[{id:4684888,label:'Dallas, TX'}];
+    else if(name==='fanmap_local_invitations')data=[];
+    else if(name==='fanmap_network_summary'){const w=waitingFor(db);data=db.joined.arkansas&&db.nick.arkansas&&(w.hello||w.unread)?{arkansas:w}:{};}
+    else if(name==='fanmap_intros'){
+      const fan=db.fans[args.peer];
+      if(args.action==='enable'){
+        if(!/^[A-Za-z0-9 .'_-]{2,30}$/.test(args.nickname||''))return {data:null,error:{message:'Use a first name or nickname of 2–30 letters, numbers or spaces.'}};
+        db.nick[args.team_key]=args.nickname;
+      }
+      if(args.action==='pause')delete db.nick[args.team_key];
+      if(args.action==='request')fan.state='sent';
+      if(args.action==='accept'){fan.state='connected';db.messages.push({id:1,mine:false,body:'See you at the watch party?',at:'2026-12-01T18:00:00Z'});}
+      if(args.action==='close'){if(fan.state==='sent')fan.state='available';else{delete db.fans[args.peer];db.messages=[];}}
+      const unread=waitingFor(db).unread;
+      data=db.nick[args.team_key]?{enabled:true,nickname:db.nick[args.team_key],city:'Dallas, TX',country:'US',country_name:'United States',reach:1,
+        fans:Object.values(db.fans).map(f=>({...f,unread:f.state==='connected'?unread:0}))}:{enabled:false};
+    }
+    else if(name==='fanmap_thread'){
+      if(db.fans[args.peer]?.state!=='connected')return {data:null,error:{message:'Connect with this fan before sending a message.'}};
+      if(args.message)db.messages.push({id:db.messages.length+1,mine:true,body:args.message,at:new Date().toISOString()});
+      db.messages.forEach(m=>m.seen=true);
+      data={name:db.fans[args.peer].name,city:db.fans[args.peer].city,messages:db.messages};
+    }
+    else if(name==='fanmap_report'){db.reports.push(args);delete db.fans[args.peer];db.messages=[];data={reported:true};}
+    else{
+      if(args.operation==='join')db.joined[args.team_key]=args.city_id;
+      if(args.operation==='leave'){delete db.joined[args.team_key];delete db.nick[args.team_key];}
+      if(args.operation==='interest')db.interest=args.preference;
+      data=db.joined[args.team_key]?{joined:true,city:'Dallas, TX',country:'US',at:[32.82,-96.77],members:15,interest:db.interest,nickname:db.nick[args.team_key]||null}:{joined:false};
+    }
+    sessionStorage.setItem('test.network',JSON.stringify(db));return {data};
+  },auth:{async getUser(){const fail=sessionStorage.getItem('test.authFailure');
+    if(fail==='network')return {data:{user:null},error:{name:'AuthRetryableFetchError',message:'Failed to fetch'}};
+    if(fail==='throw')throw new TypeError('Failed to fetch');
+    if(fail==='revoked')return {data:{user:null},error:{name:'AuthApiError',status:403,message:'User not found'}};
+    return {data:{user:signed?user:null}}},async getSession(){return {data:{session:signed?{access_token:'verified-test-token'}:null}}},async signInWithOAuth(args){window.testOAuth=args;return {}},
+    async signUp(){return {data:{session:null}}},async signInWithPassword(){signed=true;localStorage.setItem('test.signed','yes');return {}},
+    async signOut(){signed=false;localStorage.removeItem('test.signed');return {}},onAuthStateChange(){return {}},async resetPasswordForEmail(){return {}},async updateUser(){return {}}}}}};"""
 CONFIG="window.FANMAP_ACCESS_CONFIG={enabled:true,url:'https://test-project.supabase.co',publishableKey:'publishable_test_key_not_a_secret_123'};"
 
 def guest(browser,name):
@@ -256,23 +305,81 @@ def member(browser,name,denied=False):
         go('home')
         local=page.locator('#localNetwork')
         assert '0 fans' not in local.inner_text()
+        # Joining is one step: pick a city, then choose how to appear. The sign-up first name is offered.
         local.get_by_role('button',name='Choose my city').click()
-        page.locator('#cityName').fill('Charlotte')
+        page.locator('#cityName').fill('Dallas')
         local.get_by_role('button',name='Search cities').click()
-        local.get_by_role('button',name='Charlotte, NC, US').click()
-        page.wait_for_function("document.querySelector('#localSummary').textContent.includes('15 Arkansas fans')")
-        go('fans')
-        local.get_by_placeholder('Nickname').fill('Rodeo')
-        local.get_by_role('button',name='Open to introductions').click()
-        local.get_by_role('button',name='Say hello').click()
-        local.get_by_text('Sent requests',exact=True).wait_for()
+        local.get_by_role('button',name='Dallas, TX',exact=True).click()
+        assert page.locator('#joinForm').is_visible() and page.locator('#joinName').input_value()=='Rodeo'
+        assert 'see this name and your city' in page.locator('#joinPromise').inner_text()
+        page.locator('#joinName').fill('!')
+        local.get_by_role('button',name='Join and introduce me').click()
+        # A refused name still joins the network and says why the introduction did not happen.
+        page.wait_for_function("document.querySelector('#localNotice').textContent.includes('2–30')")
+        assert '15 Arkansas fans near Dallas, TX' in page.locator('#localSummary').inner_text()
+        # The nearest listed place for the chosen city comes from the directory.
+        assert 'Barcadia' in page.locator('#localPlaces').inner_text()
+        assert page.locator('#localAlerts').is_hidden() and page.locator('#moreDot').is_hidden()
+        local.get_by_role('button',name='Meet local fans').click()
+        assert page.evaluate('document.documentElement.dataset.view')=='fans'
+        assert page.locator('#introName').input_value()=='Rodeo'
+        local.get_by_role('button',name='Introduce me').click()
+        local.get_by_text('Said hello to you',exact=True).wait_for()
+        # Fans are grouped by distance, nearest first, each with a city.
+        intros=page.locator('#fanIntroductions')
+        assert 'Fans see you as Rodeo in Dallas, TX' in intros.inner_text()
+        headings=intros.locator('h3').all_inner_texts()
+        assert headings==['Said hello to you','Near Dallas','Within 100 miles'],headings
+        assert 'Plano, TX' in intros.inner_text() and 'about 20 miles' in intros.inner_text() and 'Same city' in intros.inner_text()
+        # A waiting hello shows on the tab bar, in the More list and on the page.
+        page.wait_for_function("!document.getElementById('moreDot').hidden")
+        assert page.locator('#localAlerts').inner_text()=='1 fan said hello' and page.locator('#fansCount').text_content()=='1'
+        # Accept, then read and answer the first message.
+        intros.get_by_role('button',name='Accept introduction').click()
+        intros.get_by_role('button',name='Message (1 new)').click()
+        thread=page.locator('#threadDialog')
+        thread.locator('.bubble.theirs').get_by_text('See you at the watch party?').wait_for()
+        assert page.locator('#threadTitle').inner_text()=='Tusk' and page.locator('#threadWhere').inner_text()=='Dallas, TX'
+        page.locator('#threadText').fill('Count me in')
+        page.locator('#threadSend').click()
+        thread.locator('.bubble.mine').get_by_text('Count me in').wait_for()
+        assert page.locator('#threadText').input_value()==''
+        page.locator('[data-close="threadDialog"]').click()
+        intros.get_by_role('button',name='Message',exact=True).wait_for()
+        page.wait_for_function("document.getElementById('moreDot').hidden && document.getElementById('localAlerts').hidden")
+        # Say hello, then take it back.
+        intros.get_by_role('button',name='Say hello').first.click()
+        local.get_by_text('Waiting for a reply',exact=True).wait_for()
+        intros.get_by_role('button',name='Cancel request').click()
+        intros.get_by_role('button',name='Cancel request').wait_for(state='detached')
+        assert intros.get_by_role('button',name='Say hello').count()==2
+        # A report needs a reason, closes the conversation and removes the fan from view.
+        intros.get_by_role('button',name='Message',exact=True).click()
+        page.locator('#threadReport').click()
+        report=page.locator('#reportDialog')
+        assert page.locator('#reportTitle').inner_text()=='Report Tusk'
+        report.get_by_role('button',name='Send report').click()
+        assert report.is_visible()
+        report.locator('[name=why]').select_option('Spam or selling')
+        report.locator('[name=details]').fill('Selling tickets')
+        report.get_by_role('button',name='Send report').click()
+        page.wait_for_function("document.querySelector('#localNotice').textContent.includes('Report sent')")
+        assert not report.is_visible() and not thread.is_visible() and 'Tusk' not in intros.inner_text()
+        sent=page.evaluate("JSON.parse(sessionStorage.getItem('test.network')).reports")
+        assert sent==[{'team_key':'arkansas','peer':'keen','why':'Spam or selling','details':'Selling tickets'}],sent
+        # Inviting friends uses the same share sheet as everything else.
+        local.get_by_role('button',name='Invite fans you know').click()
+        assert 'view=fans' in page.locator('#shareURL').input_value() and 'team=arkansas' in page.locator('#shareURL').input_value()
+        assert 'Arkansas fans near Dallas' in page.locator('#shareDescription').inner_text()
+        page.locator('[data-close="shareDialog"]').click()
         local.get_by_role('button',name='Create a watch party').click()
         assert page.locator('#gatheringDialog').is_visible()
         assert 'local fan network' in page.locator('#gatheringError').inner_text()
         page.locator('#closeGathering').click()
-        go('home')
+        go('fans')
         local.get_by_role('button',name='Leave local network').click()
         local.get_by_role('button',name='Choose my city').wait_for()
+        go('home')
         assert page.locator('#memberMenu').is_hidden()
         page.locator('#menuToggle').click();page.keyboard.press('Escape')
         assert page.locator('#menuToggle').get_attribute('aria-expanded')=='false'
